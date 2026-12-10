@@ -6,7 +6,8 @@
 // bar, the page still seen above it. While it is open More says Close; choosing a tool closes it, and so do Esc, a press
 // outside the bar (that press does nothing else) and a drag down. Undo, Redo, Clear, the colours
 // and Picture | Text keep it open: their effect shows on the page above. On a wide viewport the
-// More button is hidden and the bar is as it always was. The layout is CSS (narrow-css.ts).
+// More button is hidden and the bar is as it always was, unless it is turned vertical: a column is
+// this compact bar on any screen. The layout is CSS (narrow-css.ts, place-css.ts).
 
 import { closeOnOutside } from "../shared/outside";
 import { icon } from "./icons";

@@ -1,10 +1,10 @@
 // The narrow bar and its tool sheet in Chromium's device mode with touch, at phone and small
 // tablet sizes, on the demo app (demo/: npm i && npm run dev) with the built extension (npm run
 // build). It checks what a unit test cannot lay out: nothing off-screen, every target at least
-// 44 px (a split button's ▾: 44 tall, 24 wide), the sheet at most 45% of the height, no tool both
+// CELL px (a split button's ▾: CELL tall, CARET wide), the sheet at most 45% of the height, no tool both
 // in the row and the sheet, every way to close the sheet (Esc, a tap outside, a finger dragging it
 // down, a tool chosen), and the row's rhythm (Edvard, 2026-11-24, in Chrome on a Mac): icons only,
-// every tool cell a 44 px square with its icon centred, each ▾ narrower than its tool and against
+// every tool cell a CELL px square with its icon centred, each ▾ narrower than its tool and against
 // it, one even gap between cells, Copy's icon at least 3:1 on its teal; the bar dragged, turned and
 // put back (narrow-place.mjs). It prints one line per size and state as
 // it goes, each problem the moment it is found (with the size and the step), the widest row's
@@ -28,6 +28,10 @@ const out = flag("out") ?? join(tmpdir(), "pointer-narrow-check");
 // A path, absolute or relative to here, never a package name ("node_modules/…" would be one).
 const { chromium } = await import(pathToFileURL(resolve(pw)).href);
 const URL = "http://localhost:5173/";
+/** A row cell's least size and a ▾'s least width, as src/ui/narrow-css.ts sets them (CELL, CARET):
+ *  slimmer since 2026-12-10 ("it should get more compact and slimmer"). */
+const CELL = 40;
+const CARET = 20;
 const SIZES = [
   [320, 568],
   [375, 667],
@@ -116,11 +120,11 @@ const contrast = (a, b) => {
 };
 
 /** The row's rhythm (Edvard's last round: icons only): every tool cell a square of at least
- *  44 px with no name under it and its icon centred; each ▾ narrower than its tool, against it, as
+ *  CELL px with no name under it and its icon centred; each ▾ narrower than its tool, against it, as
  *  tall; one even gap between cells; Copy's white icon at least 3:1 on its fill. */
 function rhythm(size, state, m) {
   for (const t of m.tools) {
-    if (Math.abs(t.box.width - t.box.height) > 0.5 || t.box.width < 44 - 0.01) say(size, state, `${t.name} is ${t.box.width}×${t.box.height}, not a 44 px square`);
+    if (Math.abs(t.box.width - t.box.height) > 0.5 || t.box.width < CELL - 0.01) say(size, state, `${t.name} is ${t.box.width}×${t.box.height}, not a ${CELL} px square`);
     if (t.label !== "none" && t.label !== "normal") say(size, state, `${t.name} shows a name under its icon (${t.label})`);
     const dx = t.icon.left + t.icon.width / 2 - (t.box.left + t.box.width / 2);
     const dy = t.icon.top + t.icon.height / 2 - (t.box.top + t.box.height / 2);
@@ -152,7 +156,7 @@ function check(size, state, m, w, h) {
   rhythm(size, state, m);
   for (const b of m.buttons) {
     const { box } = b;
-    const small = b.caret && !b.inSheet ? box.height < 44 - 0.01 || box.width < 24 - 0.01 : Math.min(box.width, box.height) < 44 - 0.01;
+    const small = b.caret && !b.inSheet ? box.height < CELL - 0.01 || box.width < CARET - 0.01 : Math.min(box.width, box.height) < CELL - 0.01;
     if (small) say(size, state, `${b.name} target ${box.width.toFixed(1)}×${box.height.toFixed(1)}`);
     const frame = b.inSheet ? m.sheet : m.bar;
     const off = box.left < frame.left - 0.5 || box.right > frame.right + 0.5 || (!m.scrolls && (box.top < frame.top - 0.5 || box.bottom > frame.bottom + 0.5));

@@ -55,23 +55,23 @@ describe("the row and the sheet", () => {
     const tb = makeBar();
     layOutCells();
     show(tb);
-    expect(inRow(tb)).toEqual(["Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
+    expect(inRow(tb)).toEqual(["Move", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
   });
 
-  it("on a 320 px phone: the five quick tools and More; both menus' ▾ wait in the sheet", () => {
+  it("on a 320 px phone: the five quick tools, Copy's ▾ and More; Pen's ▾ waits in the sheet", () => {
     at(320);
     const tb = makeBar();
-    expect(inRow(tb)).toEqual(["Pick", "Comment", "Pen", "Undo", "Copy", "More"]);
+    expect(inRow(tb)).toEqual(["Pick", "Comment", "Pen", "Undo", "Copy", "Options", "More"]);
     more(tb).click();
     expect(inSheet(tb, "mark")).toContain("Shapes");
-    expect(inSheet(tb, "send")).toContain("Options");
   });
 
   it("on a phone: the quick tools with their ▾ and More in the row; the rest in the sheet, never both", () => {
     const tb = phoneSheet();
-    expect(inRow(tb)).toEqual(["Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "Close"]);
-    expect(inSheet(tb, "mark")).toEqual(["Idea", "Icon", "Image", "Crop", "Red", "Blue", "Yellow"]);
-    expect(inSheet(tb, "edit")).toEqual(["Page", "Move", "Redo", "Clear", "Styles"]);
+    expect(inRow(tb)).toEqual(["Move", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "Close"]);
+    // The colours' own button is a column's; the sheet shows the three swatches (narrow-css.ts).
+    expect(inSheet(tb, "mark")).toEqual(["Idea", "Icon", "Image", "Crop", "Colour", "Red", "Blue", "Yellow"]);
+    expect(inSheet(tb, "edit")).toEqual(["Page", "Redo", "Clear", "Styles"]);
     const send = [...tb.el.querySelectorAll('.sheet [data-group="send"] button')].map((b) => b.getAttribute("aria-label"));
     expect(send).toEqual(["Copy gives a picture (I)", "Copy gives the text only, ~3× cheaper (I)"]);
     const head = [...tb.el.querySelectorAll<HTMLElement>(".sheet-head button")].map((b) => b.dataset.name);
@@ -95,8 +95,8 @@ describe("the row and the sheet", () => {
   it("on a small tablet: more tools in the row, in the wide bar's order, fewer in the sheet", () => {
     at(700);
     const tb = makeBar();
-    expect(inRow(tb)).toEqual(["Page", "Move", "Pick", "Comment", "Idea", "Crop", "Pen", "Shapes", "Icon", "Image", "Undo", "Redo", "Copy", "Options", "More"]);
-    expect(inSheet(tb, "edit")).toEqual(["Clear", "Styles"]);
+    expect(inRow(tb)).toEqual(["Page", "Move", "Pick", "Comment", "Idea", "Crop", "Pen", "Shapes", "Icon", "Image", "Undo", "Redo", "Clear", "Copy", "Options", "More"]);
+    expect(inSheet(tb, "edit")).toEqual(["Styles"]);
     expect(q(tb, '.sheet [data-group="mark"]').hidden).toBe(true);
     show(tb, "pen");
     expect(q(tb, '.sheet [data-group="mark"]').hidden).toBe(false);
@@ -108,7 +108,7 @@ describe("the row and the sheet", () => {
     at(390);
     show(tb);
     expect(tb.el.style.left).toBe("");
-    expect(inRow(tb)).toEqual(["Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
+    expect(inRow(tb)).toEqual(["Move", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
     more(tb).click();
     at(600);
     show(tb);
@@ -221,8 +221,9 @@ describe("closing the sheet", () => {
   });
 
   it.each([
-    ["Draw's", 320, "More drawing tools", ".drawmenu"],
-    ["Copy's", 320, "Choose what Copy gives", ".copygroup .menu"],
+    // 300 px: a window narrow enough that both ▾ wait in the sheet.
+    ["Draw's", 300, "More drawing tools", ".drawmenu"],
+    ["Copy's", 300, "Choose what Copy gives", ".copygroup .menu"],
   ])("%s ▾ in the sheet opens its menu above the bar, and a second press closes it", (_, width, label, menuAt) => {
     at(width);
     const tb = makeBar();

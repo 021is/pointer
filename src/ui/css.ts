@@ -49,9 +49,10 @@ export const CSS = `
 .bar .group + .group::before, .bar .group + .switch::before {
   content: ""; position: absolute; left: -3px; top: 7px; bottom: 7px; width: 1px; background: rgba(255, 255, 255, 0.1);
 }
-/* Text hides the picture-only controls, and a wide bar's group left with none of its own. */
+/* Text hides the picture-only controls, and a wide bar's group left with none of its own: whatever
+   lays out a cell (the sheet's, a column's) never shows one again. */
 .bar[data-output="text"] [data-only="picture"],
-.bar[data-output="text"] .group:not(:has(> :not([data-only="picture"]))) { display: none; }
+.bar[data-output="text"] .group:not(:has(> :not([data-only="picture"]))) { display: none !important; }
 .bar .grip {
   position: relative; width: 30px; height: 32px; display: grid; place-items: center; cursor: grab; color: #b9a8ff;
   border-radius: 10px; transition: color .15s, background .15s;
@@ -79,6 +80,9 @@ export const CSS = `
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); transition: transform .15s, box-shadow .15s;
 }
 .bar button.swatch[aria-pressed="true"] { background: none; box-shadow: none; }
+/* The colours in a row: the three swatches; the button with the one in use is a column's (place-css.ts). */
+.bar .colors > button.current { display: none; }
+.bar .colormenu { display: inline-flex; align-items: center; gap: 1px; }
 .bar button.swatch[aria-pressed="true"]::after { transform: scale(1.15); box-shadow: 0 0 0 2px #17142a, 0 0 0 4px var(--swatch); }
 /* Picture | Text: what Copy gives, one press away. */
 .bar .switch {
