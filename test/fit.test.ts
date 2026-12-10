@@ -22,7 +22,7 @@ const row = (width: number, output: "picture" | "text" = "picture") => {
 
 describe("relayout", () => {
   const wide: Laid = { kind: "wide" };
-  const phone: Laid = { kind: "narrow", width: 390, output: "picture", dir: "row" };
+  const phone: Laid = { kind: "narrow", length: 390, output: "picture", dir: "row" };
 
   it("keeps a layout that is the same as a whole", () => {
     expect(relayout(wide, wide)).toBe(Relayout.KEEP);
@@ -32,8 +32,8 @@ describe("relayout", () => {
   it("closes the sheet and lays out again when the width changes", () => {
     expect(relayout(wide, phone)).toBe(Relayout.CLOSE_AND_ARRANGE);
     expect(relayout(phone, wide)).toBe(Relayout.CLOSE_AND_ARRANGE);
-    expect(relayout(phone, { ...phone, width: 700 })).toBe(Relayout.CLOSE_AND_ARRANGE);
-    expect(relayout(phone, { ...phone, width: 700, output: "text" })).toBe(Relayout.CLOSE_AND_ARRANGE);
+    expect(relayout(phone, { ...phone, length: 700 })).toBe(Relayout.CLOSE_AND_ARRANGE);
+    expect(relayout(phone, { ...phone, length: 700, output: "text" })).toBe(Relayout.CLOSE_AND_ARRANGE);
   });
 
   it("closes the sheet and lays out again when the bar turns", () => {
@@ -66,9 +66,8 @@ describe("the narrow bar's row", () => {
     }
   });
 
-  // A column's own cells, as laid out down it: the colour button a cell, Picture | Text two 32 px
-  // icons with its 3 px padding each way.
-  const down: Sizes = { ...sizes, of: (p) => (p === "colors" ? 40 : p === "output" ? 70 : of(p)) };
+  // A column's own cells, as laid out down it: the colour button a cell, Picture | Text two cells.
+  const down: Sizes = { ...sizes, of: (p) => (p === "colors" ? 40 : p === "output" ? 80 : of(p)) };
 
   it("keeps the colour button, Picture | Text and each ▾ under its tool in a column, in its own order", () => {
     const column = fitRow(700, "picture", down, true);

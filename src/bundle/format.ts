@@ -4,10 +4,12 @@
 import { imageTokens } from "../shared/geometry";
 import type { Bundle, ComponentInfo, CropInfo, CropShown, DrawingSummary, ElementInfo, PinInfo, ShapeNote, Source } from "./types";
 
-/** A parameter whose name holds one of these words, anywhere and in any case, may carry a
- *  credential: its value is hidden, the name stays. Wide on purpose (the review of S59): an
- *  ordinary name that holds one (`author`, `keyword`, `state`) is hidden too, never a secret shown. */
-const SECRET_WORDS = [
+/** A parameter one of whose name's parts is one of these words may carry a credential: its value is
+ *  hidden, the name stays. A name's parts are split at `_`, `-`, `.` and camelCase, in any case:
+ *  `auth_token`, `api_key`, `sessionId` and `relayState` are hidden, while `author` and `keyword`
+ *  are shown. Best-effort: a secret under a name with none of these parts is shown, and so is a
+ *  whole word not listed (the spelled-out forms below are the common ones). */
+const SECRET_WORDS: ReadonlySet<string> = new Set([
   "token",
   "secret",
   "key",
@@ -23,8 +25,29 @@ const SECRET_WORDS = [
   "jwt",
   "nonce",
   "state",
-] as const;
-const SECRET = new RegExp(SECRET_WORDS.join("|"), "i");
+  // Whole words people write as one part.
+  "password",
+  "passwd",
+  "pwd",
+  "passphrase",
+  "signature",
+  "authorization",
+  "credential",
+  "credentials",
+  "apikey",
+  "sessionid",
+]);
+
+/** `refresh_Token` → refresh, token; `APIKey` → api, key; `x-sig.v2` → x, sig, v2. */
+const nameParts = (name: string): string[] =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[\s_.-]+/)
+    .filter(Boolean);
+
+const isSecret = (name: string) => nameParts(name).some((part) => SECRET_WORDS.has(part));
 
 const decoded = (name: string) => {
   try {
@@ -40,7 +63,7 @@ const hideSecrets = (params: string) =>
     .split("&")
     .map((pair) => {
       const at = pair.indexOf("=");
-      return at > 0 && SECRET.test(decoded(pair.slice(0, at))) ? `${pair.slice(0, at)}=…` : pair;
+      return at > 0 && isSecret(decoded(pair.slice(0, at))) ? `${pair.slice(0, at)}=…` : pair;
     })
     .join("&");
 

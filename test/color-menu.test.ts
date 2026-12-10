@@ -21,7 +21,7 @@ function menu(choose = vi.fn()) {
   return { m, choose, current: m.el.querySelector<HTMLButtonElement>("button.current") as HTMLButtonElement };
 }
 const swatches = (el: HTMLElement) => [...el.querySelectorAll<HTMLButtonElement>(".colormenu button.swatch")];
-const isOpen = (el: HTMLElement) => el.dataset.open !== undefined;
+const isOpen = (el: HTMLElement) => el.querySelector("button.current")?.getAttribute("aria-expanded") === "true";
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -40,11 +40,9 @@ describe("the colour menu", () => {
     const { m, choose, current } = menu();
     current.click();
     expect(isOpen(m.el)).toBe(true);
-    expect(current.getAttribute("aria-expanded")).toBe("true");
     swatches(m.el)[2]?.click();
     expect(choose).toHaveBeenCalledWith("yellow");
     expect(isOpen(m.el)).toBe(false);
-    expect(current.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("closes on a second press of its button and on a press outside, which does nothing else", () => {
@@ -76,7 +74,7 @@ describe("the colours on the bar", () => {
     const tb = makeBar();
     tb.el.querySelector<HTMLButtonElement>(".colors button.current")?.click();
     expect(tb.collapse()).toBe(true);
-    expect(tb.el.querySelector<HTMLElement>(".colors")?.dataset.open).toBeUndefined();
+    expect(isOpen(tb.el.querySelector<HTMLElement>(".colors") as HTMLElement)).toBe(false);
   });
 
   it("stays in a vertical bar's row whatever the tool, on a wide screen too", () => {

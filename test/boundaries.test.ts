@@ -36,29 +36,35 @@ describe("safeUrl", () => {
     );
   });
 
-  // One case per word, each inside a longer name and in another case: the word is found anywhere.
+  // One case per word, each a part of a longer name and in another case: split at _ - . and camelCase.
   it.each([
     ["token", "refresh_Token"],
     ["secret", "clientSECRET"],
     ["key", "apiKey"],
-    ["code", "auth_code"],
+    ["code", "auth.code"],
     ["otp", "OTP_value"],
     ["ticket", "login_ticket"],
     ["magic", "magicLink"],
-    ["reset", "Reset_id"],
+    ["reset", "Reset-id"],
     ["sig", "x-sig"],
-    ["auth", "oauth_verifier"],
+    ["auth", "x_auth"],
     ["session", "SessionId"],
-    ["pass", "passphrase"],
+    ["pass", "user-pass"],
     ["jwt", "id_jwt"],
     ["nonce", "Nonce"],
     ["state", "relayState"],
-  ])("hides a value whose name holds %s (%s)", (_word, name) => {
+  ])("hides a value whose name has the part %s (%s)", (_word, name) => {
     expect(safeUrl(`https://a.example/p?${name}=v1&q=v2`)).toBe(`https://a.example/p?${name}=…&q=v2`);
   });
 
-  it("hides an ordinary name that holds a secret word too: wide on purpose, never a secret shown", () => {
-    expect(safeUrl("https://a.example/list?author=ann&keyword=x&sort=sig")).toBe("https://a.example/list?author=…&keyword=…&sort=sig");
+  it("hides the usual credential names: auth_token, api_key, sessionId, APIKey, password", () => {
+    expect(safeUrl("https://a.example/p?auth_token=a&api_key=b&sessionId=c&APIKey=d&password=e&n=1")).toBe(
+      "https://a.example/p?auth_token=…&api_key=…&sessionId=…&APIKey=…&password=…&n=1",
+    );
+  });
+
+  it("shows a name that only contains a secret word's letters: author, keyword", () => {
+    expect(safeUrl("https://a.example/list?author=ann&keyword=x&sort=sig")).toBe("https://a.example/list?author=ann&keyword=x&sort=sig");
   });
 
   it("drops a username and password written in the address", () => {

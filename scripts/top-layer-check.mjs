@@ -51,11 +51,21 @@ const look = () =>
 
 /** A click on Crop by the mouse, as a person's: chosen afterwards, or a problem. */
 async function clickCrop(step) {
-  const before = await look();
+  // The bar may still be settling its layout: press only once Crop stands still for 50 ms.
+  let before = await look();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(50);
+    const now = await look();
+    const still = now.at.x === before.at.x && now.at.y === before.at.y;
+    before = now;
+    if (still) break;
+  }
   if (!before.hitsBar) say(step, "a press on the bar hits the page, not Pointer");
   await page.mouse.click(before.at.x, before.at.y);
-  const lit = await page.evaluate((sel) => document.querySelector("pointer-overlay").shadowRoot.querySelector(sel).getAttribute("aria-pressed"), CROP);
-  if (lit !== "true") say(step, "a click on Crop did not choose it");
+  const lit = await page
+    .waitForFunction((sel) => document.querySelector("pointer-overlay").shadowRoot.querySelector(sel).getAttribute("aria-pressed") === "true", CROP, { timeout: 1000 })
+    .then(() => true, () => false);
+  if (!lit) say(step, "a click on Crop did not choose it");
   return look();
 }
 

@@ -30,12 +30,12 @@ afterEach(() => document.body.replaceChildren());
 
 describe("clampSpot", () => {
   it("keeps the whole bar in the view", () => {
-    expect(clampSpot({ x: 900, y: -20 }, BAR, { width: 1024, height: 768 })).toEqual({ x: 424, y: 0 });
-    expect(clampSpot({ x: 100, y: 900 }, BAR, { width: 1024, height: 768 })).toEqual({ x: 100, y: 724 });
+    expect(clampSpot({ x: 900, y: -20 }, BAR, { w: 1024, h: 768 })).toEqual({ x: 424, y: 0 });
+    expect(clampSpot({ x: 100, y: 900 }, BAR, { w: 1024, h: 768 })).toEqual({ x: 100, y: 724 });
   });
 
   it("keeps a bar wider than the view at its left edge", () => {
-    expect(clampSpot({ x: 50, y: 10 }, BAR, { width: 390, height: 844 })).toEqual({ x: 0, y: 10 });
+    expect(clampSpot({ x: 50, y: 10 }, BAR, { w: 390, h: 844 })).toEqual({ x: 0, y: 10 });
   });
 });
 
