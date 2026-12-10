@@ -48,7 +48,7 @@ ${col(" > .copygroup > button.caret")} { border-top: 1px solid rgba(255, 255, 25
 ${col(" > .drawgroup:has(> .caret) > button.draw")}, ${col(" > .copygroup:has(> .caret) > button.copy")} { border-radius: 10px 10px 0 0; }
 /* Picture | Text: a two-icon toggle, one above the other. */
 ${col(" > .switch")} { flex-direction: column; border-radius: 10px; }
-${col(" > .switch button")} { box-sizing: border-box; width: ${CELL}px; min-width: ${CELL}px; height: 32px; padding: 0; gap: 0; border-radius: 8px; }
+${col(" > .switch button")} { box-sizing: border-box; width: ${CELL}px; min-width: ${CELL}px; height: ${CELL}px; padding: 0; gap: 0; border-radius: 8px; }
 ${col(" > .switch button .label")} { display: none; }
 /* Quiet when pressed, as in the sheet: the violet is the tool in use, never the output. */
 ${col(" > .switch button[aria-pressed=\"true\"]")} { color: #fff; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); }
@@ -56,14 +56,14 @@ ${col(" > .switch button[aria-pressed=\"true\"]")} { color: #fff; background: rg
 ${col(" > .colors")} { position: relative; }
 ${col(" > .colors > button.current")} { display: inline-flex; }
 ${col(" > .colors > button.current::after")} { width: 16px; height: 16px; }
-${col(" > .colors:not([data-open]) > .colormenu")} { display: none; }
+${col(' > .colors:not(:has(> button.current[aria-expanded="true"])) > .colormenu')} { display: none; }
 ${col(" > .colors > .colormenu")} { position: absolute; display: flex; flex-direction: column; gap: 2px; padding: 4px; z-index: 2;
   background: #120f1d; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 12px; box-shadow: 0 18px 44px rgba(5, 3, 15, 0.6); }
 ${col(" > .colors > .colormenu button.swatch")} { width: ${CELL}px; height: ${CELL}px; }
 /* Tips and menus beside the column, toward the room; a menu beside its own button. */
 ${col(" > .drawgroup")}, ${col(" > .copygroup")} { position: relative; }
 ${col(" [data-tip]:hover::before")} { bottom: auto; top: 50%; transform: translateY(-50%); width: max-content; }
-${col(" > .colors[data-open] > button.current[data-tip]:hover::before")} { display: none; }
+${col(' > .colors > button.current[aria-expanded="true"][data-tip]:hover::before')} { display: none; }
 ${col('[data-x="left"] [data-tip]:hover::before')} { left: calc(100% + 10px); right: auto; }
 ${col('[data-x="right"] [data-tip]:hover::before')} { right: calc(100% + 10px); left: auto; }
 ${each(col(""), MENUS)} { bottom: auto; top: 0; width: 260px; max-width: none; margin: 0; }

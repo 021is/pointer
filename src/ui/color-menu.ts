@@ -48,17 +48,16 @@ export function createColorMenu(parts: ColorMenuParts): ColorMenu {
   });
   el.append(current, menu);
 
+  // Open or not is kept once, in the button's aria-expanded; the CSS reads it (place-css.ts).
   const outside = closeOnOutside(el, () => close());
   function close(): boolean {
-    if (el.dataset.open === undefined) return false;
-    delete el.dataset.open;
+    if (current.getAttribute("aria-expanded") !== "true") return false;
     current.setAttribute("aria-expanded", "false");
     outside.unwatch();
     return true;
   }
   function toggle() {
     if (close()) return;
-    el.dataset.open = "";
     current.setAttribute("aria-expanded", "true");
     outside.watch();
     swatches.values().next().value?.focus();

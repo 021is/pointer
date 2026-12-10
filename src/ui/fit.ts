@@ -54,27 +54,13 @@ export const PRIORITY: readonly Part[] = [
 
 /** What a vertical bar keeps first (Edvard, 2026-12-10: "make the switching between image and text
  *  like toggle but vertically", "for changing the color it could be also one drop down"): the
- *  colour button and Picture | Text join the row, each ▾ a short segment under its tool. */
-export const COLUMN_PRIORITY: readonly Part[] = [
-  "pick",
-  "comment",
-  "draw",
-  "colors",
-  "undo",
-  "copy",
-  "output",
-  "copyCaret",
-  "drawCaret",
-  "move",
-  "icon",
-  "crop",
-  "idea",
-  "image",
-  "redo",
-  "page",
-  "clear",
-  "styles",
-];
+ *  row's order, with the colour button right after Draw and Picture | Text right after Copy; each ▾
+ *  a short segment under its tool. */
+const JOINS_A_COLUMN_AFTER: Readonly<Partial<Record<Part, Part>>> = { draw: "colors", copy: "output" };
+export const COLUMN_PRIORITY: readonly Part[] = PRIORITY.flatMap((p) => {
+  const joins = JOINS_A_COLUMN_AFTER[p];
+  return joins ? [p, joins] : [p];
+});
 
 /** The parts a picture needs: Text hides them (Gap stays on its key, its text says enough). */
 const PICTURE: ReadonlySet<Part> = new Set<Part>(["draw", "drawCaret", "icon", "image", "crop", "colors"]);
@@ -109,17 +95,17 @@ export function fitRow(viewLength: number, output: Output, size: Sizes, column =
 
 /** How the bar is laid out: the wide bar's groups, or the narrow row for a seen length (width, or
  *  height for a column), an output and a way. */
-export type Laid = { kind: "wide" } | { kind: "narrow"; width: number; output: Output; dir: "row" | "column" };
+export type Laid = { kind: "wide" } | { kind: "narrow"; length: number; output: Output; dir: "row" | "column" };
 
 /** What a new layout asks of the bar. */
 export const Relayout = { KEEP: "keep", ARRANGE: "arrange", CLOSE_AND_ARRANGE: "close and arrange" } as const;
 export type Relayout = (typeof Relayout)[keyof typeof Relayout];
 
-/** Nothing when the layout is the same; a new arrangement with the sheet closed when the width
- *  changed (wide ↔ narrow, or another narrow width); a new arrangement with the sheet left open when
- *  only the output changed (Picture | Text is pressed in the sheet). */
+/** Nothing when the layout is the same; a new arrangement with the sheet closed when the length or
+ *  the way changed (wide ↔ narrow, another narrow length, a turn); a new arrangement with the sheet
+ *  left open when only the output changed (Picture | Text is pressed in the sheet). */
 export function relayout(was: Laid, now: Laid): Relayout {
   if (was.kind === "wide" && now.kind === "wide") return Relayout.KEEP;
-  if (was.kind === "wide" || now.kind === "wide" || was.width !== now.width || was.dir !== now.dir) return Relayout.CLOSE_AND_ARRANGE;
+  if (was.kind === "wide" || now.kind === "wide" || was.length !== now.length || was.dir !== now.dir) return Relayout.CLOSE_AND_ARRANGE;
   return was.output === now.output ? Relayout.KEEP : Relayout.ARRANGE;
 }

@@ -17,6 +17,7 @@ import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { desktopColumn } from "./narrow-column.mjs";
 import { moveAndTurn } from "./narrow-place.mjs";
 import { touchDrag } from "./touch-drag.mjs";
 
@@ -52,8 +53,9 @@ const say = (size, state, msg) => {
   console.log(`PROBLEM ${line}`);
 };
 
-async function open(w, h) {
-  const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+/** The demo with Pointer open, in a phone's device mode, or (phone false) a desktop window. */
+async function open(w, h, phone = true) {
+  const context = await browser.newContext({ viewport: { width: w, height: h }, isMobile: phone, hasTouch: phone, deviceScaleFactor: 2 });
   const page = await context.newPage();
   await page.goto(URL, { waitUntil: "networkidle" });
   await page.addScriptTag({ path: "dist/probe.js" });
@@ -288,6 +290,7 @@ for (const [w, h] of SIZES) {
   });
   await context.close();
 }
+await desktopColumn({ open, say, print, out, CELL, CARET });
 await browser.close();
 console.log(`row cell widths seen (data-name: px): ${JSON.stringify(recorded)}`);
 if (process.env.GITHUB_ACTIONS) for (const p of problems) console.log(`::error title=narrow bar::${p}`);

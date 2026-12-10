@@ -10,6 +10,7 @@
 
 import type { Color } from "../marks/types";
 import { IS_MAC } from "../shared/platform";
+import { visibleView } from "../shared/view";
 import { createColorMenu } from "./color-menu";
 import { NARROW, buttonName, createCompact, staysOpen } from "./compact";
 import { type CopyMenu, createCopyMenu } from "./copy-menu";
@@ -100,8 +101,10 @@ const forPicture = (...els: HTMLElement[]) => {
 
 /** The seen length the narrow bar runs along, as its CSS reads it (--view-width or --view-height,
  *  shared/view.ts): the width for a row, the height for a column. */
-const seenLength = (column: boolean) =>
-  Math.round(column ? (window.visualViewport?.height ?? window.innerHeight) : (window.visualViewport?.width ?? window.innerWidth));
+const seenLength = (column: boolean) => {
+  const view = visibleView();
+  return Math.round(column ? view.h : view.w);
+};
 
 /** One of the bar's own elements, by its class. */
 function partOf(root: Element, selector: string): HTMLElement {
@@ -209,7 +212,7 @@ export function createToolbar(act: BarActions): Toolbar {
   let laid: Laid = { kind: "wide" };
   function arrange() {
     const column = placer.dir() === "column";
-    const now: Laid = narrow.matches || column ? { kind: "narrow", width: seenLength(column), output: shown, dir: placer.dir() } : { kind: "wide" };
+    const now: Laid = narrow.matches || column ? { kind: "narrow", length: seenLength(column), output: shown, dir: placer.dir() } : { kind: "wide" };
     const change = relayout(laid, now);
     if (change === Relayout.KEEP) placer.keepIn();
     else {
@@ -217,7 +220,7 @@ export function createToolbar(act: BarActions): Toolbar {
       keepingFocus(bar, () => {
         if (now.kind === "wide") layout.wide();
         // Laid only once measured: a bar not yet on screen measures nothing, and the next update tries again.
-        if (now.kind === "wide" || fitNarrow(now.width, now.output, column)) laid = now;
+        if (now.kind === "wide" || fitNarrow(now.length, now.output, column)) laid = now;
       });
       placer.apply();
     }
