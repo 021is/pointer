@@ -36,6 +36,7 @@ export function makeBar(spies: Partial<BarActions> = {}): Toolbar {
 /** A row cell's width as Chromium laid it out (recorded-widths.ts), for happy-dom, which lays
  *  nothing out; an element that is no named row cell is 0 wide there too. */
 export function cellWidth(el: Element): number {
+  if (el.classList.contains("grip")) return RECORDED.Grip ?? 0; // the grip has no name in the row
   const name = el instanceof HTMLElement ? el.dataset.name : undefined;
   return (name && RECORDED[name]) || 0;
 }

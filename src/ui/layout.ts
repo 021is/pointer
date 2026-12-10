@@ -18,9 +18,9 @@ export type Layout = {
   sizes: (column: boolean) => Sizes;
 };
 
-/** The narrow row keeps the wide bar's order, so a tool keeps its neighbours as the width changes.
- *  A ▾ sits inside its button's group, the colours and Picture | Text only ever in the sheet. */
-const ROW: readonly Part[] = ["page", "move", "pick", "comment", "idea", "crop", "draw", "icon", "image", "styles", "undo", "redo", "clear", "copy"];
+/** The narrow row keeps the wide bar's order, so a tool keeps its neighbours as the length changes.
+ *  A ▾ sits inside its button's group; the colours and Picture | Text join only a column (fit.ts). */
+const ROW: readonly Part[] = ["page", "move", "pick", "comment", "idea", "crop", "draw", "icon", "colors", "image", "styles", "undo", "redo", "clear", "output", "copy"];
 
 const span = () => Object.assign(document.createElement("span"), { className: "group" });
 

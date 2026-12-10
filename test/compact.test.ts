@@ -50,10 +50,11 @@ describe("the narrow bar's CSS", () => {
     expect(narrow).toContain(".bar .more-toggle { display: inline-flex; }");
   });
 
-  it("shows icons only: every cell a 44 px square that keeps its size, no name under it", () => {
+  it("shows icons only: every cell a 40 px square that keeps its size, no name under it", () => {
     // flex: none on the cell rule itself: the buttons' all: unset outranks a general one.
     expect(narrow).toContain(`box-sizing: border-box; width: ${CELL}px; min-width: ${CELL}px; height: ${CELL}px; padding: 0; gap: 0; flex: none; }`);
-    expect(CELL).toBeGreaterThanOrEqual(44);
+    // Slimmer at his word (2026-12-10), still a comfortable finger: well above WCAG's 24 px least.
+    expect(CELL).toBeGreaterThanOrEqual(40);
     expect(narrow).not.toContain(".bar > button::after");
     expect(narrow).toContain(".bar > .copygroup > button.copy .label, .bar .copy .mode { display: none; }");
   });
@@ -83,7 +84,15 @@ describe("the narrow bar's CSS", () => {
   it("keeps the sheet within 45% of the seen height, and its menus as wide as the bar", () => {
     expect(narrow).toContain("max-height: calc(var(--view-height, 100vh) * 0.45);");
     expect(narrow).toContain(".bar .drawmenu, .bar .copygroup .menu { left: 0; right: 0; width: auto;");
-    expect(narrow).toContain('.bar[data-colors="hidden"] .colors { display: none !important; }');
+    expect(narrow).toContain('.bar[data-colors="hidden"] .sheet .colors { display: none !important; }');
+  });
+
+  it("lays out a vertical bar as the compact one on any screen: the same rules, outside the narrow media", () => {
+    // The narrow media's block ends with the icon picker's last rule; the column's rules follow it.
+    const mediaEnd = narrow.indexOf(".iconpicker .more-button { width: auto; }");
+    expect(mediaEnd).toBeGreaterThan(0);
+    expect(narrow).toContain(`.bar[data-dir="column"] > button, .bar[data-dir="column"] > .drawgroup > button.draw`);
+    expect(narrow.indexOf('.bar[data-dir="column"] .more-toggle { display: inline-flex; }')).toBeGreaterThan(mediaEnd);
   });
 });
 

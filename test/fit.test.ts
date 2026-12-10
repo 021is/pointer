@@ -4,7 +4,7 @@
 // widths fit, in priority order, the first that does not fit ending the row; one gap per cell,
 // none before a ▾; Text frees the picture tools' room.
 import { describe, expect, it } from "vitest";
-import { GAP, type Laid, PRIORITY, ROW_FRAME, Relayout, type Sizes, fitRow, relayout, seenPart } from "../src/ui/fit";
+import { COLUMN_PRIORITY, GAP, type Laid, PRIORITY, ROW_FRAME, Relayout, type Sizes, fitRow, relayout, rowCandidates, seenPart } from "../src/ui/fit";
 import { type Part, SHEET, isCaret } from "../src/ui/sheet";
 import { NAME_OF, RECORDED } from "./recorded-widths";
 
@@ -47,16 +47,16 @@ describe("relayout", () => {
 
 describe("the narrow bar's row", () => {
   it("keeps the five quick tools on a phone and adds more as the width grows", () => {
-    // The same rows scripts/narrow-check.mjs printed in the recorded run. The grip (S59) takes
-    // its segment first: a 320 px phone gives Undo to the sheet.
-    expect(row(320)).toEqual(["pick", "comment", "draw", "copy"]);
-    expect(row(360)).toEqual(["pick", "comment", "draw", "undo", "copy", "copyCaret"]);
-    expect(row(390)).toEqual(["pick", "comment", "draw", "undo", "copy", "copyCaret", "drawCaret"]);
-    expect(row(430)).toEqual([...row(390), "move"]);
-    expect(row(530)).toEqual([...row(430), "icon", "crop"]);
-    expect(row(600)).toEqual([...row(530), "idea"]);
-    expect(row(700)).toEqual([...row(600), "image", "redo"]);
-    expect(row(767)).toEqual([...row(700), "page", "clear"]);
+    // The same rows scripts/narrow-check.mjs printed in the recorded run. The slimmer row (40 px
+    // cells, 2 px gaps) keeps Undo and Copy's ▾ on a 320 px phone beside the grip and its room.
+    expect(row(320)).toEqual(["pick", "comment", "draw", "undo", "copy", "copyCaret"]);
+    expect(row(360)).toEqual([...row(320), "drawCaret"]);
+    expect(row(390)).toEqual([...row(360), "move"]);
+    expect(row(430)).toEqual([...row(390), "icon"]);
+    expect(row(530)).toEqual([...row(430), "crop", "idea"]);
+    expect(row(600)).toEqual([...row(530), "image", "redo"]);
+    expect(row(700)).toEqual([...row(600), "page", "clear"]);
+    expect(row(767)).toEqual([...row(700), "styles"]);
   });
 
   it("never passes the seen width: the grip, its cells, one gap between cells, none before a ▾, and More", () => {
@@ -66,10 +66,29 @@ describe("the narrow bar's row", () => {
     }
   });
 
-  it("holds no ▾ in a column: the menus wait in the sheet", () => {
-    const column = fitRow(844, "picture", sizes, true);
-    expect([...column].some(isCaret)).toBe(false);
-    expect(column.has("draw") && column.has("copy")).toBe(true);
+  // A column's own cells, as laid out down it: the colour button a cell, Picture | Text two 32 px
+  // icons with its 3 px padding each way.
+  const down: Sizes = { ...sizes, of: (p) => (p === "colors" ? 40 : p === "output" ? 70 : of(p)) };
+
+  it("keeps the colour button, Picture | Text and each ▾ under its tool in a column, in its own order", () => {
+    const column = fitRow(700, "picture", down, true);
+    for (const p of ["colors", "output", "drawCaret", "copyCaret"] as const) expect(column.has(p), p).toBe(true);
+    const kept = COLUMN_PRIORITY.filter((p) => column.has(p));
+    expect(kept).toEqual(rowCandidates("picture", true).slice(0, kept.length));
+  });
+
+  it("fits a short window's column with More at its end: the last tools wait in the sheet", () => {
+    const column = fitRow(500, "picture", down, true);
+    expect(column.has("copy") && column.has("colors") && column.has("output")).toBe(true);
+    expect(column.has("styles")).toBe(false);
+    const cells = [...column].reduce((sum, p) => sum + down.of(p) + (isCaret(p) ? 0 : GAP), 0);
+    expect(ROW_FRAME + down.grip + GAP + cells + down.more).toBeLessThanOrEqual(500);
+  });
+
+  it("shows a column's colour button whatever the tool, but not in Text", () => {
+    expect(rowCandidates("picture", true)).toContain("colors");
+    expect(rowCandidates("text", true)).not.toContain("colors");
+    expect(rowCandidates("text", true)).toContain("output");
   });
 
   it("measures: a wider name takes more room, so fewer tools fit", () => {
@@ -82,7 +101,7 @@ describe("the narrow bar's row", () => {
   });
 
   it("in Text, leaves out what only a picture needs and takes the next ones", () => {
-    expect(row(320, "text")).toEqual(["pick", "comment", "undo", "copy", "copyCaret"]);
+    expect(row(320, "text")).toEqual(["pick", "comment", "undo", "copy", "copyCaret", "move"]);
     expect(row(700, "text").some((p) => ["draw", "drawCaret", "icon", "image", "crop"].includes(p))).toBe(false);
   });
 
@@ -94,11 +113,15 @@ describe("the narrow bar's row", () => {
     }
   });
 
-  it("ranks only parts the sheet can also hold, the colours and Picture | Text never in the row", () => {
+  it("ranks only parts the sheet can also hold, the colours and Picture | Text never in a row", () => {
     const placed = SHEET.flatMap((g) => g.parts);
     expect(PRIORITY.every((p) => placed.includes(p))).toBe(true);
     expect(PRIORITY).not.toContain("colors");
     expect(PRIORITY).not.toContain("output");
+  });
+
+  it("ranks every part of a row in a column too, with the colours and Picture | Text", () => {
+    expect([...COLUMN_PRIORITY].sort()).toEqual([...PRIORITY, "colors", "output"].sort());
   });
 
   it("shows the colours only with a tool they colour, and no picture part in Text", () => {
