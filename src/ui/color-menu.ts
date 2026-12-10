@@ -8,6 +8,7 @@
 
 import { closeOnOutside } from "../shared/outside";
 import { COLORS, type Color } from "../marks/types";
+import { keepOnScreen } from "./on-screen";
 
 export type ColorMenuParts = {
   colors: readonly Color[];
@@ -59,6 +60,7 @@ export function createColorMenu(parts: ColorMenuParts): ColorMenu {
   function toggle() {
     if (close()) return;
     current.setAttribute("aria-expanded", "true");
+    keepOnScreen(menu);
     outside.watch();
     swatches.values().next().value?.focus();
   }

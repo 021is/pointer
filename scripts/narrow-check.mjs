@@ -6,10 +6,10 @@
 // down, a tool chosen), and the row's rhythm (Edvard, 2026-11-24, in Chrome on a Mac): icons only,
 // every tool cell a CELL px square with its icon centred, each ▾ narrower than its tool and against
 // it, one even gap between cells, Copy's icon at least 3:1 on its teal; the bar dragged, turned and
-// put back (narrow-place.mjs). It prints one line per size and state as
-// it goes, each problem the moment it is found (with the size and the step), the widest row's
-// cell widths it saw (the record test/recorded-widths.ts copies), and exits 1 on any problem; on
-// GitHub Actions each problem is also an error annotation. CI runs it (.github/workflows/check.yml).
+// put back (narrow-place.mjs); the column at desktop size (narrow-column.mjs); every ▾ menu on the
+// screen (menu-fits.mjs). It prints one line per size and state as it goes, each problem the moment
+// it is found (with the size and the step), the widest row's cell widths it saw (the record
+// test/recorded-widths.ts copies), and exits 1 on any problem (annotated on CI: check.yml runs it).
 // Usage: node scripts/narrow-check.mjs <playwright-core/index.mjs> [--chromium=<path>] [--out=<dir>]
 // (Playwright's own Chromium unless a path is given; screenshots in the system's temp folder unless
 // an out dir is given).
@@ -17,6 +17,7 @@ import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { menusFit } from "./menu-fits.mjs";
 import { desktopColumn } from "./narrow-column.mjs";
 import { moveAndTurn } from "./narrow-place.mjs";
 import { touchDrag } from "./touch-drag.mjs";
@@ -290,7 +291,7 @@ for (const [w, h] of SIZES) {
   });
   await context.close();
 }
-await desktopColumn({ open, say, print, out, CELL, CARET });
+for (const pass of [desktopColumn, menusFit]) await pass({ open, say, print, out, CELL, CARET });
 await browser.close();
 console.log(`row cell widths seen (data-name: px): ${JSON.stringify(recorded)}`);
 if (process.env.GITHUB_ACTIONS) for (const p of problems) console.log(`::error title=narrow bar::${p}`);

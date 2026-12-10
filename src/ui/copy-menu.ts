@@ -4,6 +4,7 @@
 
 import type { Costs } from "../capture/estimate";
 import { closeOnOutside } from "../shared/outside";
+import { keepOnScreen } from "./on-screen";
 import { OUTPUTS, type Output, type State } from "./state";
 
 export type CopyMenuParts = {
@@ -89,6 +90,7 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
     outside.watch();
     for (const { cost } of items.values()) cost.textContent = "…";
     why.hidden = true;
+    keepOnScreen(menu);
     parts.estimate().then(
       (costs) => {
         for (const [o, { cost }] of items) cost.textContent = costs[o] ? `≈ ${costs[o]} tok` : "—";
@@ -97,6 +99,8 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
         for (const { cost } of items.values()) cost.textContent = "?";
         why.textContent = `No cost estimate: ${err instanceof Error ? err.message : String(err)}`;
         why.hidden = false;
+        // The reason makes the menu taller.
+        if (!menu.hidden) keepOnScreen(menu);
       },
     );
   }
