@@ -4,10 +4,34 @@
 import { imageTokens } from "../shared/geometry";
 import type { Bundle, ComponentInfo, CropInfo, CropShown, DrawingSummary, ElementInfo, PinInfo, ShapeNote, Source } from "./types";
 
-/** The page's address without query or hash: a URL can carry a token, and this goes into a chat. */
+/** A parameter whose value is a credential by its name: the value is hidden, the name stays. */
+const SECRET = /token|secret|passw|pwd|api.?key|^key$|^code$|^sig$|signature|^auth$|^authorization$|session|jwt|credential/i;
+
+const decoded = (name: string) => {
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name; // a malformed %-escape is judged as written
+  }
+};
+
+/** `a=1&b=2` with each secret's value hidden; the rest exactly as written. */
+const hideSecrets = (params: string) =>
+  params
+    .split("&")
+    .map((pair) => {
+      const at = pair.indexOf("=");
+      return at > 0 && SECRET.test(decoded(pair.slice(0, at))) ? `${pair.slice(0, at)}=…` : pair;
+    })
+    .join("&");
+
+/** The page's full address, query and hash (Edvard, S59: the page a paste names is the page he
+ *  saw), as it goes into a chat: a value named like a secret is hidden, a user:password dropped. */
 export function safeUrl(href: string): string {
   const u = new URL(href);
-  return u.origin + u.pathname;
+  const query = u.search ? `?${hideSecrets(u.search.slice(1))}` : "";
+  const hash = u.hash.includes("=") ? `#${hideSecrets(u.hash.slice(1))}` : u.hash;
+  return u.origin + u.pathname + query + hash;
 }
 
 const TEXT_MAX = 80;
