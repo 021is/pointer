@@ -3,8 +3,7 @@
 // double tap puts it back, Turn lays it out vertical, a spot is clamped into the view when applied
 // (a resize), and the place is kept per site through the worker (messages.ts, place-ask.ts).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { siteOf } from "../src/keep/place-ask";
-import { type BarPlace, isPlaceRequest } from "../src/shared/messages";
+import { type BarPlace, isPlaceRequest, siteOf } from "../src/shared/messages";
 import { DOCKED, clampSpot, createPlacer, turned } from "../src/ui/place";
 
 const BAR = { width: 600, height: 44 };

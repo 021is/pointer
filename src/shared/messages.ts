@@ -73,7 +73,9 @@ export function isBarPlace(v: unknown): v is BarPlace {
   );
 }
 
-/** A site: an origin, or file:// for every local file (a file's own origin is "null"). */
+/** A site, the one definition: an origin, or file:// for every local file (a file's own origin is
+ *  "null"). siteOf names a page's site; SITE checks one where it enters the worker. */
+export const siteOf = (url: URL) => (url.protocol === "file:" ? "file://" : url.origin);
 const SITE = /^(https?:\/\/[^/?#\s]+|file:\/\/)$/;
 
 /** A place request from the content script, checked where it enters the service worker. */

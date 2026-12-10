@@ -7,7 +7,7 @@
 // the top layer, and while a modal dialog is open it lives inside that dialog, which is not inert.
 // It never takes the focus (no autofocus) and never closes the page's dialog.
 
-export type TopLayer = { start: () => void; stop: () => void; raise: () => void };
+export type TopLayer = { start: () => void; stop: () => void };
 
 const POPOVER = typeof HTMLElement !== "undefined" && "showPopover" in HTMLElement.prototype;
 
@@ -52,7 +52,6 @@ export function keepOnTop(host: HTMLElement, isModal: (d: HTMLDialogElement) => 
   };
 
   return {
-    raise,
     start() {
       on = true;
       raise();
