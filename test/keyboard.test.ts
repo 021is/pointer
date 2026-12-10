@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { keyHandler } from "../src/ui/keyboard";
+import { keyHandler, leavePageField } from "../src/ui/keyboard";
 import { actions } from "./key-actions";
 
 const press = (handler: (e: KeyboardEvent) => void, key: string) => {
@@ -55,6 +55,52 @@ describe("keyHandler", () => {
     expect(e.defaultPrevented).toBe(true);
     expect(run.clear).toHaveBeenCalledOnce();
     expect(run.remove).not.toHaveBeenCalled();
+  });
+
+  it("Shift+Delete clears from inside a part that keeps its own keys (an open menu), outside a field (S59)", () => {
+    const run = actions(false);
+    const menu = document.createElement("div");
+    menu.setAttribute("data-own-keys", "");
+    const item = menu.appendChild(document.createElement("button"));
+    document.body.append(menu);
+    const handle = keyHandler(() => "box", run).keydown;
+    const at = (key: string, shiftKey: boolean) => {
+      const e = new KeyboardEvent("keydown", { key, shiftKey, bubbles: true, cancelable: true });
+      item.addEventListener("keydown", handle, { once: true });
+      item.dispatchEvent(e);
+      return e;
+    };
+    expect(at("Backspace", true).defaultPrevented).toBe(true);
+    expect(at("Delete", true).defaultPrevented).toBe(true);
+    expect(run.clear).toHaveBeenCalledTimes(2);
+    // Its other keys stay its own.
+    at("b", false);
+    expect(run.tool).not.toHaveBeenCalled();
+    menu.remove();
+  });
+
+  it("a press on Pointer's layer leaves the page's field, so Shift+Delete then clears (S59)", () => {
+    const host = document.body.appendChild(document.createElement("pointer-overlay"));
+    const field = document.body.appendChild(document.createElement("textarea"));
+    const link = document.body.appendChild(Object.assign(document.createElement("a"), { href: "#x" }));
+    field.focus();
+    leavePageField(host);
+    expect(document.activeElement).not.toBe(field);
+    link.focus();
+    leavePageField(host);
+    expect(document.activeElement).toBe(link); // not a field: left alone
+    for (const el of [host, field, link]) el.remove();
+  });
+
+  it("Shift+Backspace in a field is the field's", () => {
+    const run = actions(false);
+    const field = document.body.appendChild(document.createElement("textarea"));
+    const e = new KeyboardEvent("keydown", { key: "Backspace", shiftKey: true, bubbles: true, cancelable: true });
+    field.addEventListener("keydown", keyHandler(() => "box", run).keydown, { once: true });
+    field.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(false);
+    expect(run.clear).not.toHaveBeenCalled();
+    field.remove();
   });
 
   it("I flips the output switch", () => {

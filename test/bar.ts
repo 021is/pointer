@@ -25,6 +25,7 @@ export function makeBar(spies: Partial<BarActions> = {}): Toolbar {
     clearAfterCopy: noop,
     estimate: async () => ({ picture: 0, text: 0, image: 0 }),
     close: noop,
+    keepPlace: noop,
     ...spies,
   });
   document.body.append(tb.el);

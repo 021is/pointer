@@ -41,6 +41,14 @@ export type KeyHandler = { keydown: (e: KeyboardEvent) => void; keyup: (e: Keybo
 export const isEditable = (t: EventTarget | null | undefined) =>
   t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable);
 
+/** A press on Pointer's layer is kept from the page (no text selection starts), which also kept the
+ *  page's field focused, so keys after a mark went on typing there and Shift+Delete never cleared
+ *  (S59): the press leaves the page's field, as a press anywhere else on the page does. */
+export function leavePageField(host: Element): void {
+  const had = document.activeElement;
+  if (had instanceof HTMLElement && had !== host && isEditable(had)) had.blur();
+}
+
 /** A part of Pointer's own UI that handles its keys itself (the draw menu: arrows, Enter). */
 const ownsKeys = (e: KeyboardEvent) => e.composedPath().some((n) => n instanceof HTMLElement && n.hasAttribute("data-own-keys"));
 
@@ -79,9 +87,12 @@ export function keyHandler(tool: () => Tool, run: KeyActions): KeyHandler {
       tookEscape = routeEscape(e);
       return;
     }
-    if (isEditable(e.composedPath()[0]) || ownsKeys(e)) return;
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "v") return run.beforePaste();
+    if (isEditable(e.composedPath()[0])) return;
     const cmd = commandFor(e, tool());
+    // A part that handles its own keys (a menu, the icon picker) keeps them, but for Shift+Delete:
+    // Clear everything is Pointer's wherever its focus is, outside a field (S59, 2026-12-10).
+    if (ownsKeys(e) && cmd?.type !== "clear") return;
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "v") return run.beforePaste();
     if (!cmd) return;
     if (cmd.type === "copy" && !getSelection()?.isCollapsed) return;
     if (cmd.type === "see" && !run.overPasted()) return;
