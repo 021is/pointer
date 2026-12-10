@@ -3,7 +3,8 @@
 // on any screen: icons only, each ▾ a short segment under its tool, Picture | Text a two-icon toggle,
 // the colours one button. Its menus, tips and sheet open toward the room, by the half of the screen
 // the bar is in (data-x, data-y): below a row at the top, beside a column (Edvard, 2026-12-10: "if
-// vertical opens from the right same for other ones"). The grip takes a finger's drag without
+// vertical opens from the right same for other ones"); once open, a menu is slid inside the screen
+// (on-screen.ts). The grip takes a finger's drag without
 // scrolling the page (touch-action), with room before it, and on a compact bar it is a narrow
 // segment at the row's start, like a ▾; Turn waits in the sheet's head, across from Exit.
 

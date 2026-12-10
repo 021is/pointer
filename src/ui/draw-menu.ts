@@ -8,6 +8,7 @@ import { closesOnEscape } from "../shared/escape";
 import { closeOnOutside } from "../shared/outside";
 import { buttonName } from "./compact";
 import { type IconName, icon } from "./icons";
+import { keepOnScreen } from "./on-screen";
 import type { Tool } from "./state";
 
 export type DrawEntry = { tool: Tool; key: string; icon: IconName; title: string };
@@ -80,6 +81,7 @@ export function createDrawMenu(parts: DrawMenuParts): DrawMenu {
   function open() {
     fill();
     menu.hidden = false;
+    keepOnScreen(menu);
     caret.setAttribute("aria-expanded", "true");
     outside.watch();
     items()[0]?.focus();
