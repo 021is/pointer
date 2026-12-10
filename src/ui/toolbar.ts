@@ -1,4 +1,5 @@
-// The floating bar. The 021 mark drags it; every button shows its name and key on hover. Its
+// The floating bar. The 021 mark drags it and Turn lays it out vertical (place.ts, on a phone too);
+// every button shows its name and key on hover. Its
 // groups (Edvard, 2026-11-19: "group them"): [Page Move] | [Pick Comment Idea Crop] | [draw ▾]
 // (draw-menu.ts) Icon | colours, image | Styles Undo Redo Clear | Picture|Text | Copy ▾. Crops, the
 // drawing tools, icons, colours and image upload are for a picture, so Text hides them (Gap stays
@@ -18,8 +19,10 @@ import { type Output, type State, type Tool, pictureOnly } from "./state";
 import { type DrawEntry, createDrawMenu } from "./draw-menu";
 import { REDO_KEY, UNDO_KEY } from "./history";
 import { type Parts, createLayout } from "./layout";
+import { createPlacer } from "./place";
 import { createSheet } from "./sheet";
 import type { StylesLook } from "./styles";
+import type { BarPlace } from "../shared/messages";
 
 export type BarActions = {
   tool: (t: Tool) => void;
@@ -36,6 +39,8 @@ export type BarActions = {
   clearAfterCopy: (on: boolean) => void;
   estimate: () => Promise<Costs>;
   close: () => void;
+  /** The bar was moved, turned or put back: keep its place for the site (keep/place-ask.ts). */
+  keepPlace: (p: BarPlace) => void;
 };
 
 /** Where a tool sits on the bar: its own button in "use", "mark" or "icon", or inside the draw button. */
@@ -94,34 +99,10 @@ const forPicture = (...els: HTMLElement[]) => {
   for (const el of els) el.dataset.only = "picture";
 };
 
-function grip(bar: HTMLElement): HTMLElement {
-  const g = Object.assign(document.createElement("span"), { className: "grip" });
-  g.append(icon("mark"));
-  g.dataset.tip = "Pointer by 021 · drag to move the bar";
-  g.addEventListener("pointerdown", (down) => {
-    down.preventDefault();
-    g.setPointerCapture(down.pointerId);
-    const box = bar.getBoundingClientRect();
-    const dx = down.clientX - box.left;
-    const dy = down.clientY - box.top;
-    const move = (e: PointerEvent) => {
-      bar.style.transform = "none";
-      bar.style.bottom = "auto";
-      bar.style.left = `${Math.max(0, Math.min(window.innerWidth - box.width, e.clientX - dx))}px`;
-      bar.style.top = `${Math.max(0, Math.min(window.innerHeight - box.height, e.clientY - dy))}px`;
-    };
-    const up = () => {
-      g.removeEventListener("pointermove", move);
-      g.removeEventListener("pointerup", up);
-    };
-    g.addEventListener("pointermove", move);
-    g.addEventListener("pointerup", up);
-  });
-  return g;
-}
-
-/** The seen width, as the narrow bar's CSS reads it (--view-width, shared/view.ts). */
-const seenWidth = () => Math.round(window.visualViewport?.width ?? window.innerWidth);
+/** The seen length the narrow bar runs along, as its CSS reads it (--view-width or --view-height,
+ *  shared/view.ts): the width for a row, the height for a column. */
+const seenLength = (column: boolean) =>
+  Math.round(column ? (window.visualViewport?.height ?? window.innerHeight) : (window.visualViewport?.width ?? window.innerWidth));
 
 /** One of the bar's own elements, by its class. */
 function partOf(root: Element, selector: string): HTMLElement {
@@ -144,6 +125,8 @@ export type Toolbar = {
   flash: (message: string) => void;
   /** Esc's first ways out: an open ▾ menu closed, else a narrow bar's sheet; true when one was open. */
   collapse: () => boolean;
+  /** The place kept for this site, loaded when Pointer opens. */
+  setPlace: (p: BarPlace) => void;
 };
 
 export function createToolbar(act: BarActions): Toolbar {
@@ -215,29 +198,44 @@ export function createToolbar(act: BarActions): Toolbar {
   const tool = { page: own("page"), move: own("move"), pick: own("pick"), comment: own("comment"), idea: own("idea"), crop: own("crop"), icon: own("icon") };
   const carets = { drawCaret: partOf(draw.el, ".caret"), copyCaret: partOf(menu.el, ".caret") };
   const parts: Parts = { ...tool, ...carets, draw: draw.el, colors: swatches, image, undo, redo, clear, styles, output: toggle, copy: menu.el };
-  const layout = createLayout(bar, parts, { grip: grip(bar), exit: close, toggle: compact.toggle, sheet });
+  const placer = createPlacer(bar, act.keepPlace);
+  let shown: Output = "picture";
+  let colorsSeen = false;
+  const turn = button("turn", "Turn the bar: vertical or horizontal", "", () => {
+    placer.turn();
+    arrange();
+  });
+  turn.classList.add("turn");
+  staysOpen(turn);
+  const layout = createLayout(bar, parts, { grip: placer.grip, turn, exit: close, toggle: compact.toggle, sheet });
   layout.wide();
-  // The narrow bar is laid out again when its width or the output changes (fit.ts), and its sheet
-  // closed when the width changes; app.ts updates the bar on every resize.
+  // The narrow bar is laid out again when its length, its way or the output changes (fit.ts), and
+  // its sheet closed when the length or the way changes; app.ts updates the bar on every resize.
+  // Each time, the sheet hides a group left with nothing to show (a column holds every Edit tool).
   const narrow = window.matchMedia(NARROW);
   let laid: Laid = { kind: "wide" };
-  function place(output: Output) {
-    const now: Laid = narrow.matches ? { kind: "narrow", width: seenWidth(), output } : { kind: "wide" };
+  function arrange() {
+    const column = placer.dir() === "column";
+    const now: Laid = narrow.matches ? { kind: "narrow", width: seenLength(column), output: shown, dir: placer.dir() } : { kind: "wide" };
     const change = relayout(laid, now);
-    if (change === Relayout.KEEP) return;
-    if (change === Relayout.CLOSE_AND_ARRANGE) compact.collapse();
-    keepingFocus(bar, () => {
-      if (now.kind === "wide") layout.wide();
-      // Laid only once measured: a bar not yet on screen measures nothing, and the next update tries again.
-      if (now.kind === "wide" || fitNarrow(now.width, now.output)) laid = now;
-    });
+    if (change === Relayout.KEEP) placer.keepIn();
+    else {
+      if (change === Relayout.CLOSE_AND_ARRANGE) compact.collapse();
+      keepingFocus(bar, () => {
+        if (now.kind === "wide") layout.wide();
+        // Laid only once measured: a bar not yet on screen measures nothing, and the next update tries again.
+        if (now.kind === "wide" || fitNarrow(now.width, now.output, column)) laid = now;
+      });
+      placer.apply();
+    }
+    sheet.show((p) => seenPart(p, shown, colorsSeen));
   }
-  /** Every candidate in the row, its widths read, then the row that fits: one task, no paint between.
-   *  False when nothing could be measured (the bar not laid out yet). */
-  function fitNarrow(width: number, output: Output): boolean {
-    layout.narrow(new Set(rowCandidates(output)));
-    const sizes = layout.sizes();
-    layout.narrow(fitRow(width, output, sizes));
+  /** Every candidate in the row, its lengths read, then the row that fits: one task, no paint
+   *  between. False when nothing could be measured (the bar not laid out yet). */
+  function fitNarrow(length: number, output: Output, column: boolean): boolean {
+    layout.narrow(new Set(rowCandidates(output, column)));
+    const sizes = layout.sizes(column);
+    layout.narrow(fitRow(length, output, sizes, column));
     return sizes.more > 0;
   }
 
@@ -245,12 +243,16 @@ export function createToolbar(act: BarActions): Toolbar {
     el: bar,
     flash: menu.flash,
     collapse: () => menu.close() || draw.close() || compact.collapse(),
+    setPlace(p) {
+      placer.set(p);
+      arrange();
+    },
     update(s, look) {
-      place(s.output);
+      shown = s.output;
+      colorsSeen = colorsShown(s.tool);
+      arrange();
       bar.dataset.output = s.output;
-      const colorsSeen = colorsShown(s.tool);
       bar.dataset.colors = colorsSeen ? "shown" : "hidden";
-      sheet.show((p) => seenPart(p, s.output, colorsSeen));
       styles.dataset.state = look.state;
       styles.setAttribute("aria-pressed", String(look.state === "open"));
       tip(styles, look.tip, "S");

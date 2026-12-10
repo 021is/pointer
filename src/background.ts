@@ -14,9 +14,11 @@ import {
 import { CAPTURE_GAP, pacer } from "./shared/pace";
 import { shortcutOf, titleFor } from "./shared/shortcut";
 import { listenIcons } from "./icons/worker";
+import { listenPlace } from "./keep/place-store";
 import { listenKeep } from "./keep/store";
 
 listenKeep();
+listenPlace();
 listenIcons();
 
 /** Screenshots one at a time, within Chrome's two a second (shared/pace.ts). */

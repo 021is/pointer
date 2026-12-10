@@ -74,11 +74,22 @@ describe("the row and the sheet", () => {
     expect(inSheet(tb, "edit")).toEqual(["Page", "Move", "Redo", "Clear", "Styles"]);
     const send = [...tb.el.querySelectorAll('.sheet [data-group="send"] button')].map((b) => b.getAttribute("aria-label"));
     expect(send).toEqual(["Copy gives a picture (I)", "Copy gives the text only, ~3× cheaper (I)"]);
-    expect(q(tb, ".sheet-head button").dataset.name).toBe("Exit");
+    const head = [...tb.el.querySelectorAll<HTMLElement>(".sheet-head button")].map((b) => b.dataset.name);
+    expect(head).toEqual(["Turn", "Exit"]);
     const labels = [...tb.el.querySelectorAll("button")].filter((b) => !b.closest(".menu")).map((b) => b.getAttribute("aria-label"));
     expect(new Set(labels).size).toBe(labels.length);
     at(1024);
     expect(makeBar().el.querySelectorAll("button").length).toBe(tb.el.querySelectorAll("button").length);
+  });
+
+  it("on a phone turned vertical: a group the column holds whole is not in the sheet (no empty Edit)", () => {
+    const tb = phoneSheet();
+    expect(q(tb, '.sheet [data-group="edit"]').hidden).toBe(false);
+    window.happyDOM.setViewport({ width: 390, height: 1600 }); // every cell is 56 high here: room for all
+    q(tb, ".sheet-head button.turn").click();
+    expect(tb.el.dataset.dir).toBe("column");
+    expect(inSheet(tb, "edit")).toEqual([]);
+    expect(q(tb, '.sheet [data-group="edit"]').hidden).toBe(true);
   });
 
   it("on a small tablet: more tools in the row, in the wide bar's order, fewer in the sheet", () => {

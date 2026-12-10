@@ -17,30 +17,20 @@ import { gapGesture } from "./gap-gesture";
 import { CSS } from "./css";
 import { drag as dragOn } from "./drag";
 import type { Extension, ExtensionHost } from "./extension";
-import { keyHandler } from "./keyboard";
+import { keyHandler, leavePageField } from "./keyboard";
 import { notes, pinTarget } from "./notes";
 import { handles, textAt } from "./handles";
 import { createHistory } from "./history";
 import { createKeeper } from "../keep/keep";
 import { createIcons, iconAt } from "../icons/icons";
 import { markAt } from "./move";
-import {
-  type Output,
-  type State,
-  type Tool,
-  afterPaste,
-  framedAt,
-  initialState,
-  liveScene,
-  chooseOutput,
-  chooseTool,
-  otherOutput,
-  pinsOf,
-  targetsElements,
-} from "./state";
+import { loadPlace, savePlace, siteOf } from "../keep/place-ask";
+import { type Output, type State, type Tool, afterPaste, chooseOutput, chooseTool, framedAt, initialState } from "./state";
+import { liveScene, otherOutput, pinsOf, targetsElements } from "./state";
 import { pressStyles, stylesLook } from "./styles";
 import { createToast } from "./toast";
 import { createToolbar } from "./toolbar";
+import { HOST_CSS, keepOnTop } from "./top-layer";
 
 export type App = { open: () => void; close: () => void; toggle: () => void };
 
@@ -49,7 +39,8 @@ const DRAW = new Set<Tool>(["pen", "arrow", "box", "ellipse"]);
 export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extension): App {
   const state: State = initialState();
   const host = document.createElement("pointer-overlay");
-  host.style.cssText = "position:fixed;inset:0;z-index:2147483647;pointer-events:none;display:block;";
+  host.style.cssText = HOST_CSS;
+  const top = keepOnTop(host);
   const root = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = CSS;
@@ -75,6 +66,7 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
   const lastPick = () => pinsOf(state.marks).findLast((p) => p.kind === "pick");
   const hist = createHistory({ state, hooks: () => hooks, update, say });
   const clear = () => hist.clear("Cleared everything.");
+  const site = siteOf(new URL(location.href));
   const bar = createToolbar({
     tool: setTool,
     color: (c) => update(() => (state.color = c)),
@@ -90,6 +82,7 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
     clearAfterCopy: (on) => update(() => (state.clearAfterCopy = on)),
     estimate: () => flow.estimate(),
     close,
+    keepPlace: (p) => savePlace(site, p),
   });
   const flow = copyFlow({ state, host, hooks: () => hooks, say, flash: bar.flash, update, setOutput, clear: hist.clear });
   const drag = (down: PointerEvent, move: (p: Point, shift: boolean) => void, end: () => void) =>
@@ -114,12 +107,14 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
     });
   }
 
-  // Marks outlive a reload of the page (keep/): asked for once, when Pointer first opens on it.
+  // Marks outlive a reload of the page, the bar's place a visit to the site (keep/): asked for
+  // once, when Pointer first opens on it.
   const keeper = createKeeper({ marks: () => state.marks, editsOf: (pin) => hooks.editsOf(pin), say });
   let asked = false;
   const restore = () => {
     asked = true;
     void keeper.restore((marks) => update(() => (state.marks = marks)), hooks.replay);
+    void loadPlace(site).then((p) => p && bar.setPlace(p));
   };
   function update(change: () => void) {
     change();
@@ -177,8 +172,9 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
     const page = { x: view.x + scrollX, y: view.y + scrollY };
     const tool = state.tool;
     const pin = pinAt(view);
-    // A press on Pointer's layer never starts a text selection on the page.
+    // A press on Pointer's layer never starts a text selection on the page, nor keeps its field typing.
     e.preventDefault();
+    leavePageField(host);
     if (pin) return grabPin(e, pin, view, page);
     if (pasted.onDown(e) || icons.grab(e, page)) return;
     if (tool === "move") return grabMark(e, page);
@@ -283,7 +279,7 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
   ];
 
   function open() {
-    document.documentElement.append(host);
+    top.start();
     syncView();
     for (const [t, type, fn, opt] of listeners) t.addEventListener(type, fn, opt);
     render();
@@ -292,7 +288,7 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
   /** Closing Pointer on purpose forgets the kept copy; the marks stay in memory until a reload. */
   function close() {
     for (const [t, type, fn, opt] of listeners) t.removeEventListener(type, fn, opt);
-    host.remove();
+    top.stop();
     keeper.forget();
   }
   return { open, close, toggle: () => (host.isConnected ? close() : open()) };

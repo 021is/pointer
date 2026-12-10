@@ -14,7 +14,7 @@ function of(p: Part): number {
   if (w === undefined) throw new Error(`no recorded width for ${p}`);
   return w;
 }
-const sizes: Sizes = { of, more: RECORDED.More ?? 0 };
+const sizes: Sizes = { of, more: RECORDED.More ?? 0, grip: RECORDED.Grip ?? 0 };
 const row = (width: number, output: "picture" | "text" = "picture") => {
   const kept = fitRow(width, output, sizes);
   return PRIORITY.filter((p) => kept.has(p));
@@ -22,7 +22,7 @@ const row = (width: number, output: "picture" | "text" = "picture") => {
 
 describe("relayout", () => {
   const wide: Laid = { kind: "wide" };
-  const phone: Laid = { kind: "narrow", width: 390, output: "picture" };
+  const phone: Laid = { kind: "narrow", width: 390, output: "picture", dir: "row" };
 
   it("keeps a layout that is the same as a whole", () => {
     expect(relayout(wide, wide)).toBe(Relayout.KEEP);
@@ -36,6 +36,10 @@ describe("relayout", () => {
     expect(relayout(phone, { ...phone, width: 700, output: "text" })).toBe(Relayout.CLOSE_AND_ARRANGE);
   });
 
+  it("closes the sheet and lays out again when the bar turns", () => {
+    expect(relayout(phone, { ...phone, dir: "column" })).toBe(Relayout.CLOSE_AND_ARRANGE);
+  });
+
   it("lays out again with the sheet open when only the output changes", () => {
     expect(relayout(phone, { ...phone, output: "text" })).toBe(Relayout.ARRANGE);
   });
@@ -43,25 +47,33 @@ describe("relayout", () => {
 
 describe("the narrow bar's row", () => {
   it("keeps the five quick tools on a phone and adds more as the width grows", () => {
-    // The same rows scripts/narrow-check.mjs printed in the recorded run.
-    expect(row(320)).toEqual(["pick", "comment", "draw", "undo", "copy"]);
+    // The same rows scripts/narrow-check.mjs printed in the recorded run. The grip (S59) takes
+    // its segment first: a 320 px phone gives Undo to the sheet.
+    expect(row(320)).toEqual(["pick", "comment", "draw", "copy"]);
+    expect(row(360)).toEqual(["pick", "comment", "draw", "undo", "copy", "copyCaret"]);
     expect(row(390)).toEqual(["pick", "comment", "draw", "undo", "copy", "copyCaret", "drawCaret"]);
     expect(row(430)).toEqual([...row(390), "move"]);
     expect(row(530)).toEqual([...row(430), "icon", "crop"]);
-    expect(row(600)).toEqual([...row(530), "idea", "image"]);
-    expect(row(700)).toEqual([...row(600), "redo", "page"]);
-    expect(row(767)).toEqual([...row(700), "clear"]);
+    expect(row(600)).toEqual([...row(530), "idea"]);
+    expect(row(700)).toEqual([...row(600), "image", "redo"]);
+    expect(row(767)).toEqual([...row(700), "page", "clear"]);
   });
 
-  it("never passes the seen width: its cells, one gap between cells, none before a ▾, and More", () => {
+  it("never passes the seen width: the grip, its cells, one gap between cells, none before a ▾, and More", () => {
     for (const w of [320, 360, 390, 430, 530, 600, 700, 767]) {
       const cells = row(w).reduce((sum, p) => sum + of(p) + (isCaret(p) ? 0 : GAP), 0);
-      expect(ROW_FRAME + cells + sizes.more, `${w}`).toBeLessThanOrEqual(w);
+      expect(ROW_FRAME + sizes.grip + GAP + cells + sizes.more, `${w}`).toBeLessThanOrEqual(w);
     }
   });
 
+  it("holds no ▾ in a column: the menus wait in the sheet", () => {
+    const column = fitRow(844, "picture", sizes, true);
+    expect([...column].some(isCaret)).toBe(false);
+    expect(column.has("draw") && column.has("copy")).toBe(true);
+  });
+
   it("measures: a wider name takes more room, so fewer tools fit", () => {
-    const wider: Sizes = { of: (p) => of(p) + 10, more: 54 };
+    const wider: Sizes = { of: (p) => of(p) + 10, more: 54, grip: 24 };
     expect(fitRow(390, "picture", wider).size).toBeLessThan(fitRow(390, "picture", sizes).size);
   });
 

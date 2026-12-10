@@ -5,7 +5,8 @@
 // in the row and the sheet, every way to close the sheet (Esc, a tap outside, a finger dragging it
 // down, a tool chosen), and the row's rhythm (Edvard, 2026-11-24, in Chrome on a Mac): icons only,
 // every tool cell a 44 px square with its icon centred, each ▾ narrower than its tool and against
-// it, one even gap between cells, Copy's icon at least 3:1 on its teal. It prints one line per size and state as
+// it, one even gap between cells, Copy's icon at least 3:1 on its teal; the bar dragged, turned and
+// put back (narrow-place.mjs). It prints one line per size and state as
 // it goes, each problem the moment it is found (with the size and the step), the widest row's
 // cell widths it saw (the record test/recorded-widths.ts copies), and exits 1 on any problem; on
 // GitHub Actions each problem is also an error annotation. CI runs it (.github/workflows/check.yml).
@@ -16,6 +17,7 @@ import { mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { moveAndTurn } from "./narrow-place.mjs";
 
 const [pw, ...flags] = process.argv.slice(2);
 if (!pw) throw new Error("usage: node scripts/narrow-check.mjs <playwright-core/index.mjs> [--chromium=<path>] [--out=<dir>]");
@@ -215,6 +217,7 @@ async function walk(context, page, size, w, h) {
   };
   print(check(size, "closed", await measure(page), w, h));
   await page.screenshot({ path: `${out}/${w}-0-bar.png` });
+  if (!(await moveAndTurn({ context, page, size, w, say, print, centre, tap, expectOpen, out }))) return false;
   if (!(await more("More"))) return false;
   print(check(size, "open", await measure(page), w, h));
   await page.screenshot({ path: `${out}/${w}-1-sheet.png` });

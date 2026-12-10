@@ -12,6 +12,7 @@ export const RECORDED: Readonly<Record<string, number>> = {
   Undo: 44,
   Copy: 44,
   More: 44,
+  Grip: 24,
   Close: 44,
   Options: 24,
   Shapes: 24,
