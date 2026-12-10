@@ -21,11 +21,27 @@ describe("sourceAgainst: a map's relative source resolved like the spec says", (
 import { appFrames, isDependency } from "../src/source/stack";
 
 describe("safeUrl", () => {
-  it("drops the query and the hash, which can carry tokens", () => {
-    expect(safeUrl("https://app.example.com/events/42?token=abc&x=1#access_token=zz")).toBe(
-      "https://app.example.com/events/42",
-    );
+  it("keeps the query and the hash: the page a paste names is the page he saw (S59, 2026-12-10)", () => {
+    expect(safeUrl("https://airport.021.is/?focus=TF554-web-frontend")).toBe("https://airport.021.is/?focus=TF554-web-frontend");
+    expect(safeUrl("http://localhost:3300/events/42?tab=people&page=2#list")).toBe("http://localhost:3300/events/42?tab=people&page=2#list");
     expect(safeUrl("http://localhost:3300/")).toBe("http://localhost:3300/");
+  });
+
+  it("hides the value of a parameter named like a secret, in the query and in a hash of parameters", () => {
+    expect(safeUrl("https://app.example.com/events/42?token=abc&x=1#access_token=zz&state=s")).toBe(
+      "https://app.example.com/events/42?token=…&x=1#access_token=…&state=s",
+    );
+    expect(safeUrl("https://a.example/cb?code=123&API_KEY=k&client_secret=c&sig=z&password=p&id=7")).toBe(
+      "https://a.example/cb?code=…&API_KEY=…&client_secret=…&sig=…&password=…&id=7",
+    );
+  });
+
+  it("keeps a parameter whose name only contains a secret word's letters", () => {
+    expect(safeUrl("https://a.example/list?author=ann&keyword=x&sort=sig")).toBe("https://a.example/list?author=ann&keyword=x&sort=sig");
+  });
+
+  it("drops a username and password written in the address", () => {
+    expect(safeUrl("https://me:pw@app.example.com/x?y=1")).toBe("https://app.example.com/x?y=1");
   });
 });
 
