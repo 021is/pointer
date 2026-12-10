@@ -4,8 +4,27 @@
 import { imageTokens } from "../shared/geometry";
 import type { Bundle, ComponentInfo, CropInfo, CropShown, DrawingSummary, ElementInfo, PinInfo, ShapeNote, Source } from "./types";
 
-/** A parameter whose value is a credential by its name: the value is hidden, the name stays. */
-const SECRET = /token|secret|passw|pwd|api.?key|^key$|^code$|^sig$|signature|^auth$|^authorization$|session|jwt|credential/i;
+/** A parameter whose name holds one of these words, anywhere and in any case, may carry a
+ *  credential: its value is hidden, the name stays. Wide on purpose (the review of S59): an
+ *  ordinary name that holds one (`author`, `keyword`, `state`) is hidden too, never a secret shown. */
+const SECRET_WORDS = [
+  "token",
+  "secret",
+  "key",
+  "code",
+  "otp",
+  "ticket",
+  "magic",
+  "reset",
+  "sig",
+  "auth",
+  "session",
+  "pass",
+  "jwt",
+  "nonce",
+  "state",
+] as const;
+const SECRET = new RegExp(SECRET_WORDS.join("|"), "i");
 
 const decoded = (name: string) => {
   try {

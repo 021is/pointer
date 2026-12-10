@@ -52,7 +52,9 @@ Made by Edvard Grei at 021.
   component name, the source file and the line) of the elements the user marks.
 - **storage:** Pointer keeps the user's marks on a page through a reload of that page, in
   `chrome.storage.session` (memory only, that tab and page, never synced), and forgets them when
-  the user clears them, closes Pointer, closes the tab or closes Chrome.
+  the user clears them, closes Pointer, closes the tab or closes Chrome. It also keeps where the
+  user put its toolbar and which way it is turned, per site (the site's origin only), in the same
+  session memory, for every tab of that site until Chrome closes.
 - **Remote code:** No. All code ships in the extension package.
 - **Data usage:** Pointer collects no user data, of any category. Nothing is sent to 021 or to
   anyone. The copy goes only to the user's clipboard. (Tick no data type. Certify all three
@@ -72,6 +74,9 @@ Made by Edvard Grei at 021.
 5. Your marks, style edits and pasted images on a page are kept through a reload of that page,
    in Chrome's session memory (`chrome.storage.session`) for that tab only: never written to
    disk, never synced, gone when you clear them, close Pointer, close the tab or close Chrome.
+   Where you put the toolbar and which way it is turned are kept the same way, per site: the
+   site's origin (like `https://example.com`, never the page's path or query) and the toolbar's
+   spot and direction, for every tab of that site, gone when you close Chrome.
 6. Permissions: `activeTab` (the tab you turn it on), `scripting` (to draw the overlay there),
    `storage` (the session memory of point 5). No host permissions, no remote code.
 7. Contact: the repository's issues, https://github.com/021is/pointer/issues.

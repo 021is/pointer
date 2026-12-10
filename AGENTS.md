@@ -32,7 +32,7 @@ dev-build information (React fibers, Vue and Svelte metadata, source maps).
 | `src/bundle/` | the bundle's data and its text format, key styles, colours |
 | `icons/`, `store/`, `welcome.html` | the icon (SVG master + PNGs), the store listing and tile, the first-run page |
 | `test/` | vitest; pure modules, plus happy-dom for the DOM pieces |
-| `demo/`, `scripts/screenshots.mjs`, `scripts/narrow-check.mjs` | a small fictional Vite + React app to try Pointer on, the store screenshots taken on it, and the narrow bar checked on it in Chromium's device mode at 8 phone and tablet sizes (CI runs it; `test/recorded-widths.ts` copies its measured widths) |
+| `demo/`, `scripts/screenshots.mjs`, `scripts/narrow-check.mjs` | a small fictional Vite + React app to try Pointer on, the store screenshots taken on it, and the narrow bar checked on it in Chromium's device mode at 8 phone and tablet sizes (CI runs it; `test/recorded-widths.ts` copies its measured widths; `narrow-place.mjs` its drag and turn steps, `touch-drag.mjs` its one finger drag); `scripts/top-layer-check.mjs`, the bar above a `showModal()` dialog and a popover in Chromium (CI runs it) |
 
 ## Rules
 

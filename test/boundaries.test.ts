@@ -28,16 +28,37 @@ describe("safeUrl", () => {
   });
 
   it("hides the value of a parameter named like a secret, in the query and in a hash of parameters", () => {
-    expect(safeUrl("https://app.example.com/events/42?token=abc&x=1#access_token=zz&state=s")).toBe(
-      "https://app.example.com/events/42?token=…&x=1#access_token=…&state=s",
+    expect(safeUrl("https://app.example.com/events/42?token=abc&x=1#access_token=zz&page=s")).toBe(
+      "https://app.example.com/events/42?token=…&x=1#access_token=…&page=s",
     );
     expect(safeUrl("https://a.example/cb?code=123&API_KEY=k&client_secret=c&sig=z&password=p&id=7")).toBe(
       "https://a.example/cb?code=…&API_KEY=…&client_secret=…&sig=…&password=…&id=7",
     );
   });
 
-  it("keeps a parameter whose name only contains a secret word's letters", () => {
-    expect(safeUrl("https://a.example/list?author=ann&keyword=x&sort=sig")).toBe("https://a.example/list?author=ann&keyword=x&sort=sig");
+  // One case per word, each inside a longer name and in another case: the word is found anywhere.
+  it.each([
+    ["token", "refresh_Token"],
+    ["secret", "clientSECRET"],
+    ["key", "apiKey"],
+    ["code", "auth_code"],
+    ["otp", "OTP_value"],
+    ["ticket", "login_ticket"],
+    ["magic", "magicLink"],
+    ["reset", "Reset_id"],
+    ["sig", "x-sig"],
+    ["auth", "oauth_verifier"],
+    ["session", "SessionId"],
+    ["pass", "passphrase"],
+    ["jwt", "id_jwt"],
+    ["nonce", "Nonce"],
+    ["state", "relayState"],
+  ])("hides a value whose name holds %s (%s)", (_word, name) => {
+    expect(safeUrl(`https://a.example/p?${name}=v1&q=v2`)).toBe(`https://a.example/p?${name}=…&q=v2`);
+  });
+
+  it("hides an ordinary name that holds a secret word too: wide on purpose, never a secret shown", () => {
+    expect(safeUrl("https://a.example/list?author=ann&keyword=x&sort=sig")).toBe("https://a.example/list?author=…&keyword=…&sort=sig");
   });
 
   it("drops a username and password written in the address", () => {

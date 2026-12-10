@@ -18,6 +18,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { moveAndTurn } from "./narrow-place.mjs";
+import { touchDrag } from "./touch-drag.mjs";
 
 const [pw, ...flags] = process.argv.slice(2);
 if (!pw) throw new Error("usage: node scripts/narrow-check.mjs <playwright-core/index.mjs> [--chromium=<path>] [--out=<dir>]");
@@ -163,15 +164,11 @@ function check(size, state, m, w, h) {
   return `${size} ${state}: row ${m.bar.width.toFixed(0)}×${m.bar.height.toFixed(0)} [${row.map((b) => b.name).join(" ")}]${sheet}`;
 }
 
-/** A finger dragging the sheet down from its handle, by touch events as device mode sends them. */
+/** A finger dragging the sheet down from its handle, 96 px (touch-drag.mjs). */
 async function dragDown(context, page) {
   const head = await centre(page, ".sheet-head");
   if (!head) throw new Error("no sheet to drag");
-  const cdp = await context.newCDPSession(page);
-  const at = (y) => [{ x: head.x, y }];
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(head.y) });
-  for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(head.y + i * 12) });
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touchDrag(context, page, head, { x: head.x, y: head.y + 96 });
 }
 
 /** Where an element of Pointer's is, as a finger sees it: its centre in the seen part (the visual
