@@ -3,21 +3,13 @@
 // Turn lays it out vertical and back, and a double tap on the grip puts it back where it docks.
 // The helpers (say, print, centre, tap, expectOpen, out) are narrow-check.mjs's own.
 
-/** A finger dragging the bar by its grip to a point, in steps, as device mode sends touches. It rests
- *  there before it lifts, as a person's does: lifted at speed, Chrome takes the drag for a flick
- *  and spends the next tap on stopping it (no click; 3 runs of 3 at 390 px, 2026-12-10). */
+import { touchDrag } from "./touch-drag.mjs";
+
+/** A finger dragging the bar by its grip to a point (touch-drag.mjs). */
 async function dragGrip(context, page, centre, to) {
   const from = await centre(page, ".bar > .grip");
   if (!from) throw new Error("no grip in the row");
-  const cdp = await context.newCDPSession(page);
-  const at = (t) => [{ x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t }];
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
-  for (let i = 1; i <= 10; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(i / 10) });
-  for (let i = 0; i < 4; i++) {
-    await page.waitForTimeout(40);
-    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(1) });
-  }
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await touchDrag(context, page, from, to);
 }
 
 /** The bar's and the open sheet's boxes in the seen part, its way, and how far the page scrolled. */

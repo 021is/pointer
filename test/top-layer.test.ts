@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Pointer above a modal (S59): while a modal dialog is open the host lives inside it (outside, it
 // is inert), back on the page when it closes or goes. The browser's side (hit-testing, focus,
-// the top layer's order) is checked in Chromium on a test page with showModal() and a popover.
+// the top layer's order) is checked in Chromium by scripts/top-layer-check.mjs (CI runs it).
 import { afterEach, describe, expect, it } from "vitest";
 import { HOST_CSS, keepOnTop } from "../src/ui/top-layer";
 
