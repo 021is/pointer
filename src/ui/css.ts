@@ -1,8 +1,9 @@
 // Pointer's own styles, inside its shadow root: the page's CSS never reaches them and they never
 // reach the page. Dark glass over any page, violet as the one accent. The narrow bar's own rules
-// are in narrow-css.ts.
+// are in narrow-css.ts, its ways and places (vertical, moved) in place-css.ts.
 
 import { NARROW_CSS } from "./narrow-css";
+import { PLACE_CSS } from "./place-css";
 
 export const CSS = `
 :host { all: initial; }
@@ -205,4 +206,5 @@ export const CSS = `
   border: 2px solid #fff; box-shadow: 0 0 0 2px #7c5cff, 0 2px 8px rgba(0, 0, 0, 0.4); }
 .layer[data-tool="icon"] { cursor: copy; }
 
-${NARROW_CSS}`;
+${NARROW_CSS}
+${PLACE_CSS}`;

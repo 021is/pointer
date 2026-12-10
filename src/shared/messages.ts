@@ -1,6 +1,6 @@
 // The messages between the content script, the service worker and the preview page: take the
 // screenshot; show a preview of what Copy would give; hand that preview to the page that asks;
-// keep a page's marks through its reload.
+// keep a page's marks through its reload; keep where the bar sits on a site.
 
 import { isSaved } from "../keep/check";
 import type { Saved } from "../keep/saved";
@@ -51,6 +51,36 @@ export function isKeepRequest(message: unknown): message is KeepRequest {
   if (typeof m?.page !== "string" || !/^(https?|file):\/\//.test(m.page)) return false;
   if (m.type === "keep:save") return isSaved(m.saved);
   return m.type === "keep:load" || m.type === "keep:clear";
+}
+
+/** The bar's top-left in the seen part of the page, CSS px (ui/place.ts). */
+export type Spot = { x: number; y: number };
+/** Where the bar sits and which way it runs, kept per site: a spot for the wide bar and one for the
+ *  narrow bar (a phone, DevTools' device mode), each null where it docks by its own CSS. */
+export type BarPlace = { dir: "row" | "column"; wide: Spot | null; narrow: Spot | null };
+export type PlaceRequest = { type: "bar:load"; site: string } | { type: "bar:save"; site: string; place: BarPlace };
+export type PlaceReply = { ok: true; place: BarPlace | null } | { ok: false; error: string };
+
+const isSpot = (v: unknown): v is Spot => {
+  const s = v as Partial<Spot> | null;
+  return typeof s === "object" && s !== null && Number.isFinite(s.x) && Number.isFinite(s.y);
+};
+export function isBarPlace(v: unknown): v is BarPlace {
+  const p = v as Partial<BarPlace> | null;
+  return (
+    typeof p === "object" && p !== null && (p.dir === "row" || p.dir === "column") &&
+    (p.wide === null || isSpot(p.wide)) && (p.narrow === null || isSpot(p.narrow))
+  );
+}
+
+/** A site: an origin, or file:// for every local file (a file's own origin is "null"). */
+const SITE = /^(https?:\/\/[^/?#\s]+|file:\/\/)$/;
+
+/** A place request from the content script, checked where it enters the service worker. */
+export function isPlaceRequest(message: unknown): message is PlaceRequest {
+  const m = message as Partial<{ type: string; site: unknown; place: unknown }> | null;
+  if (typeof m?.site !== "string" || !SITE.test(m.site)) return false;
+  return m.type === "bar:load" || (m.type === "bar:save" && isBarPlace(m.place));
 }
 
 /** The icon picker opened: inject Lucide's data (dist/lucide.js) into the asking tab. */

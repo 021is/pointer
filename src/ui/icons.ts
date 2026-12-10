@@ -26,6 +26,7 @@ const ICON_PATHS = {
   more: '<circle cx="5.5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.6" fill="currentColor" stroke="none"/>',
   /** The narrow bar's open sheet, closed: it goes back down. */
   down: '<path d="M6 9.5l6 6 6-6"/>',
+  turn: '<rect x="3.5" y="14.5" width="17" height="5.5" rx="2"/><path d="M6 10.5a6 6 0 0110.4-4.1"/><path d="M17 3v3.6h-3.6"/>',
   /** The 021 mark (021is/021-site brand/icon.svg): the rounded "0" and its dot. */
   mark: '<rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="15.6" cy="12" r="2.7" fill="currentColor" stroke="none"/>',
 } as const;

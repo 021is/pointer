@@ -47,8 +47,8 @@ export const SHEET: readonly SheetGroup[] = [
 
 export type Sheet = {
   el: HTMLElement;
-  /** Fills the groups with the parts the bar keeps here, Exit by the handle. */
-  arrange: (parts: Readonly<Record<Part, Element>>, here: (p: Part) => boolean, exit: Element) => void;
+  /** Fills the groups with the parts the bar keeps here, the frame's own (Turn, Exit) by the handle. */
+  arrange: (parts: Readonly<Record<Part, Element>>, here: (p: Part) => boolean, ...head: Element[]) => void;
   /** Hides a group none of whose parts here shows (Text, or the colours without their tool). */
   show: (seen: (p: Part) => boolean) => void;
 };
@@ -83,8 +83,8 @@ export function createSheet(): Sheet {
 
   return {
     el,
-    arrange(parts, here, exit) {
-      head.replaceChildren(handle, exit);
+    arrange(parts, here, ...ends) {
+      head.replaceChildren(handle, ...ends);
       for (const g of groups) {
         g.placed = g.all.filter(here);
         g.cells.replaceChildren(...g.placed.map((p) => parts[p]));
