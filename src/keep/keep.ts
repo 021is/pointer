@@ -36,8 +36,21 @@ export type KeepHost = {
 
 const label = (el: Element) => shortName(el, viewRect(el)).replace(/ \d+×\d+$/, "");
 
+/** Each element's name, kept while the page still finds that element first by it (as find() looks
+ *  it up): the keeper saves after every paint, and naming runs document-wide queries, about 8 ms
+ *  an element on a 4,100-element page in Chromium. The check is one query. */
+const named = new WeakMap<Element, string>();
+
+function nameOf(el: Element): string {
+  const kept = named.get(el);
+  if (kept && document.querySelector(kept) === el) return kept;
+  const selector = selectorOf(el);
+  named.set(el, selector);
+  return selector;
+}
+
 export function target(el: Element): Target {
-  return { selector: selectorOf(el), tag: el.tagName, label: label(el) };
+  return { selector: nameOf(el), tag: el.tagName, label: label(el) };
 }
 
 /** The element a target names, when it is still the same kind of element. */

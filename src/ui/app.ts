@@ -25,7 +25,7 @@ import { createKeeper } from "../keep/keep";
 import { createIcons, iconAt } from "../icons/icons";
 import { markAt } from "./move";
 import { loadPlace, savePlace } from "../keep/place-ask";
-import { keepOutput, loadOutput } from "../keep/output-keep";
+import { keepOutput, restoreOutput } from "../keep/output-keep";
 import { siteOf } from "../shared/messages";
 import type { Output } from "../shared/output";
 import { type State, type Tool, afterPaste, chooseOutput, chooseTool, framedAt, initialState } from "./state";
@@ -118,7 +118,7 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
     asked = true;
     void keeper.restore((marks) => update(() => (state.marks = marks)), hooks.replay);
     void loadPlace(site).then((p) => p && bar.setPlace(p));
-    void loadOutput().then(setOutput);
+    void restoreOutput(() => state.output, setOutput);
   };
   function update(change: () => void) {
     change();

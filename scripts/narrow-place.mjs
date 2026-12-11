@@ -51,7 +51,8 @@ export async function moveAndTurn({ context, page, size, w, say, print, centre, 
   p = await placeOf(page);
   onScreen("More in the corner", "the sheet", p.sheet, p.view);
   await page.screenshot({ path: `${out}/${w}-p-corner-sheet.png` });
-  await tap(page, ".sheet-head button.turn");
+  // Turn is on the bar itself (Edvard, 2026-12-11): pressed with the sheet open, it closes it.
+  await tap(page, ".bar > button.turn");
   if (!(await expectOpen(page, false, size, "Turn"))) return false;
   p = await placeOf(page);
   if (p.dir !== "column" || p.bar.height <= p.bar.width) say(size, "Turn", `the bar is not vertical (${p.dir}, ${p.bar.width.toFixed(0)}×${p.bar.height.toFixed(0)})`);
@@ -60,7 +61,7 @@ export async function moveAndTurn({ context, page, size, w, say, print, centre, 
   p = await placeOf(page);
   onScreen("More in a column", "the sheet", p.sheet, p.view);
   await page.screenshot({ path: `${out}/${w}-p-column-sheet.png` });
-  await tap(page, ".sheet-head button.turn");
+  await tap(page, ".bar > button.turn");
   if (!(await expectOpen(page, false, size, "Turn back"))) return false;
   if ((await placeOf(page)).dir !== "row") say(size, "Turn back", "the bar did not turn back");
   // Clear of Chrome's double-tap timeout, then two quick taps on the grip.

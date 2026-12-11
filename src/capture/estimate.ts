@@ -15,6 +15,9 @@ export type Costs = Record<Output, number>;
 
 export const textTokens = (text: string) => Math.ceil(text.length / 3.3);
 
+/** What a copy costs the agent: its picture and its text, each part that is there. */
+export const tokensOf = (image: Size | null, text: string) => (image ? imageTokens(image) : 0) + textTokens(text);
+
 /** A picture's size: the regions stacked, with the strip text under them when given. */
 export function pictureSize(regions: readonly Region[], strip: string | null): Size {
   const lines = (width: number) => (strip ? wrapLines(strip, Math.floor((width - 2 * STRIP.pad) / CHAR_PX)).length : 0);
@@ -30,13 +33,12 @@ export type Texts = { full: (image: Size | null) => string; beside: (image: Size
 /** Each output's cost: every part it puts on the clipboard, the picture and the text alike. */
 export function costsOf(regions: readonly Region[] | null, texts: Texts): Costs {
   const sizeOf = (strip: string | null) => (regions ? pictureSize(regions, strip) : null);
-  const tokens = (size: Size | null) => (size ? imageTokens(size) : 0);
   const bare = sizeOf(null);
   const printed = sizeOf(texts.strip);
   return {
-    picture: tokens(bare) + textTokens(texts.full(bare)),
-    text: textTokens(texts.compact),
-    image: tokens(bare),
-    printed: tokens(printed) + textTokens(texts.beside(printed)),
+    picture: tokensOf(bare, texts.full(bare)),
+    text: tokensOf(null, texts.compact),
+    image: tokensOf(bare, ""),
+    printed: tokensOf(printed, texts.beside(printed)),
   };
 }

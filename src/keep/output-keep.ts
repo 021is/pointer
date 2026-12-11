@@ -24,6 +24,15 @@ export async function loadOutput(): Promise<Output> {
   return output;
 }
 
+/** At the bar's start: the kept choice is used, unless one was made while it was read; that one
+ *  wins and is kept. */
+export async function restoreOutput(current: () => Output, use: (o: Output) => void): Promise<void> {
+  const before = current();
+  const read = await loadOutput();
+  if (current() === before) use(read);
+  else keepOutput(current());
+}
+
 /** Called on every paint: writes the choice only once it was read and only when it changed. */
 export function keepOutput(output: Output): void {
   if (kept === null || output === kept) return;

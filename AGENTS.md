@@ -40,8 +40,8 @@ dev-build information (React fibers, Vue and Svelte metadata, source maps).
   permissions. A feature that would need more is discussed in an issue first, never a quiet
   manifest change. `storage` is for marks kept through a reload (Edvard, 2026-11-19, TF153) and
   the bar's place per site (S59): `chrome.storage.session` only, never `sync`. One exception in
-  `local`: Copy's chosen output, one word, no page data (the tower's answer on S65, 2026-12-11:
-  "kept in chrome.storage.local, one choice per user"), `src/keep/output-keep.ts`.
+  `local`: Copy's chosen output, one word, no page data (Edvard's popup pick, 2026-12-11 12:30Z:
+  his option read "remembered once picked"), `src/keep/output-keep.ts`.
 - **Nothing leaves the browser** except to the clipboard. No network calls of our own, apart from
   the page-world probe reading the page's own dev server (chunks, source maps, same origin only).
   No analytics. What people mark is kept only in session memory, per tab and page (`src/keep/`),

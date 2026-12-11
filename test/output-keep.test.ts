@@ -57,6 +57,25 @@ describe("Copy's kept choice", () => {
     expect(await loadOutput()).toBe("text");
   });
 
+  it("at the bar's start the kept choice is used, but one made while it was read wins and is kept", async () => {
+    stored = { "copy:output": "text" };
+    const { restoreOutput } = await fresh();
+    const used: string[] = [];
+    await restoreOutput(
+      () => "printed",
+      (o) => used.push(o),
+    );
+    expect(used).toEqual(["text"]);
+
+    const later = await fresh();
+    let chosen: "printed" | "text" | "image" = "printed";
+    const slow = later.restoreOutput(() => chosen, (o) => used.push(o));
+    chosen = "image";
+    await slow;
+    expect(used).toEqual(["text"]);
+    expect(stored["copy:output"]).toBe("image");
+  });
+
   it("a kept value this version can't read, or storage that fails, starts on the default and says so", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     stored = { "copy:output": "hologram" };

@@ -56,10 +56,7 @@ export async function menusFit({ open, say, print, out }) {
     };
     try {
       await check("row");
-      if (!(await press(".bar > button.turn"))) {
-        await press(".bar > button.more-toggle");
-        await press(".sheet-head button.turn");
-      }
+      if (!(await press(".bar > button.turn"))) throw new Error("no Turn on the bar");
       // Moved to the left edge, as in his picture: the menus open to the right, Copy's at the bottom.
       const grip = await boxOf(page, ".bar > .grip");
       if (!grip) throw new Error("no grip on the column");

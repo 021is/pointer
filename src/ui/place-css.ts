@@ -6,7 +6,7 @@
 // vertical opens from the right same for other ones"); once open, a menu is slid inside the screen
 // (on-screen.ts). The grip takes a finger's drag without
 // scrolling the page (touch-action), with room before it, and on a compact bar it is a narrow
-// segment at the row's start, like a ▾; Turn waits in the sheet's head, across from Exit.
+// segment at the row's start, like a ▾, with Turn beside it on every bar.
 
 import { NARROW } from "./compact";
 import { GRIP_SPACE } from "./fit";
