@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { costsOf, pictureSize, textTokens } from "../src/capture/estimate";
-import { imageTokens } from "../src/shared/geometry";
+import { type Size, imageTokens } from "../src/shared/geometry";
 import { isPreviewRequest } from "../src/shared/messages";
 import { copiedLabel } from "../src/ui/copy-flow";
 import { markAt, shifted, toSegment } from "../src/ui/move";
@@ -13,12 +13,20 @@ describe("what each output costs, before copying", () => {
 
   it("prices pictures like Claude (w×h/750), text at ~3.3 characters a token, and both parts of a copy", () => {
     expect(textTokens("x".repeat(33))).toBe(10);
-    const texts = { full: "Pointer · full lines", beside: "Pointer · beside", compact: "short text", strip: "Pointer · line one\n[1] pick · Card" };
+    const strip = "Pointer · line one\n[1] pick · Card";
+    // Each full text names the size of the picture it goes with.
+    const texts = {
+      full: (s: Size | null) => `Pointer · full lines · image: ${s?.w}×${s?.h}`,
+      beside: (s: Size | null) => `Pointer · beside · image: ${s?.w}×${s?.h}`,
+      compact: "short text",
+      strip,
+    };
     const costs = costsOf(regions, texts);
     expect(costs.image).toBe(Math.ceil((600 * 400) / 750));
-    expect(costs.picture).toBe(costs.image + textTokens(texts.full));
+    expect(costs.picture).toBe(costs.image + textTokens(texts.full({ w: 600, h: 400 })));
     expect(costs.text).toBe(textTokens("short text"));
-    expect(costs.printed).toBe(imageTokens(pictureSize(regions, texts.strip)) + textTokens(texts.beside));
+    const printed = pictureSize(regions, strip);
+    expect(costs.printed).toBe(imageTokens(printed) + textTokens(texts.beside(printed)));
   });
 
   it("a picture's strip makes it taller, never narrower than the strip's width", () => {
@@ -28,8 +36,9 @@ describe("what each output costs, before copying", () => {
     expect(without).toEqual({ w: 600, h: 400 });
   });
 
-  it("no regions (every crop scrolled away) costs no picture", () => {
-    expect(costsOf(null, { full: "a", beside: "a", compact: "b", strip: "c" })).toMatchObject({ picture: 1, image: 0, printed: 1 });
+  it("no regions (every crop scrolled away): no picture is priced, the text still is", () => {
+    const text = (s: Size | null) => (s ? "with a picture" : "a");
+    expect(costsOf(null, { full: text, beside: text, compact: "b", strip: "c" })).toMatchObject({ picture: 1, image: 0, printed: 1 });
   });
 });
 

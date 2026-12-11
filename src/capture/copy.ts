@@ -3,12 +3,12 @@
 // promises: Chrome then allows the write even though the screenshots take a moment (one per stop
 // when crops are scrolled out of view, shots.ts).
 
-import { formatBundle, formatStrip, safeUrl } from "../bundle/format";
+import { formatBeside, formatBundle, formatStrip, safeUrl } from "../bundle/format";
 import type { Bundle, ComponentInfo, CropInfo, CropShown, PinInfo } from "../bundle/types";
 import type { Frame } from "../marks/svg";
 import { type Crop, type Pin, cropLabel } from "../marks/types";
 import { describeElement, liveLayout } from "../pick/describe";
-import { type Rect, cropsFor } from "../shared/geometry";
+import { type Rect, type Size, cropsFor } from "../shared/geometry";
 import { tabViewport } from "../shared/view";
 import { componentOf } from "../source/client";
 import { type Layout, type State, cropsOf, laidOf, pictureBoxes, pictureScene, pinsOf, sceneFrames, shapeNotesOf, summarize, wantsImage } from "../ui/state";
@@ -116,10 +116,16 @@ async function dataNow(ctx: CopyContext, shots: Promise<Shots> | null) {
 
 /** What each output would cost now, for Copy's menu: every crop counts, as the shots will take it. */
 export async function estimateCosts(ctx: CopyContext): Promise<Costs> {
-  const b = (await dataNow(ctx, null))(null);
+  const d = await dataNow(ctx, null);
   const at = nowOf(ctx)();
   const regions = at.frames.length ? framedSizes(at.frames, tabViewport()) : at.parts.map((rect) => ({ label: null, rect }));
-  const texts = { full: formatBundle(b), beside: formatBundle(b, { told: true }), compact: formatStrip(b, false), strip: formatStrip(b, true) };
+  const b = d(null);
+  const texts = {
+    full: (image: Size | null) => formatBundle(d(image)),
+    beside: (image: Size | null) => formatBeside(d(image)),
+    compact: formatStrip(b, false),
+    strip: formatStrip(b, true),
+  };
   return costsOf(regions, texts);
 }
 
@@ -158,7 +164,8 @@ export function buildBundle(ctx: CopyContext) {
       ? null
       : (async () => {
           const [d, pic] = await Promise.all([data, image]);
-          return image ? formatBundle(d(pic?.size ?? null), { told: printed }) : formatStrip(d(null), false);
+          if (!image) return formatStrip(d(null), false);
+          return (printed ? formatBeside : formatBundle)(d(pic?.size ?? null));
         })();
   return { text, image };
 }

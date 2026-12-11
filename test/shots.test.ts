@@ -60,6 +60,24 @@ describe("shoot", () => {
     expect(shots.larger).toEqual([]);
   });
 
+  it("with no crop, one capture where the page is, cut once per marked part with its rect", async () => {
+    at(0);
+    const parts = [
+      { x: 84, y: 84, w: 252, h: 152 },
+      { x: 84, y: 584, w: 252, h: 152 },
+    ];
+    const pasted = [{ rect: { x: 90, y: 590, w: 40, h: 40 } }] as never[];
+    const now = () => ({ frames: [], scene, laid: pasted, parts });
+    const shots = await shoot(document.createElement("div"), [], now);
+    expect(events).toEqual(["capture at 0"]);
+    expect(shots.cuts.map((c) => c.region)).toEqual([
+      { label: null, rect: parts[0] },
+      { label: null, rect: parts[1] },
+    ]);
+    expect(shots.cuts.every((c) => c.scene === scene && c.pasted === pasted)).toBe(true);
+    expect(new Set(shots.cuts.map((c) => c.shot)).size).toBe(1);
+  });
+
   it("scrolls to each crop out of view, captures there, then puts the scroll back exactly, once", async () => {
     const scrolls = at(1234);
     const { marks, now } = page([

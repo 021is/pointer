@@ -4,7 +4,7 @@
 // (draw-menu.ts) Icon | colours (color-menu.ts), image | Styles Undo Redo Clear | Picture|Text | Copy ▾. Crops, the
 // drawing tools, icons, colours and image upload are for a picture, so Text hides them (Gap stays
 // on its key G, its text says enough); a drawing key pressed in Text switches back to Picture.
-// Copy is a split button (copy-menu.ts) whose menu also offers Picture only. On a narrow viewport,
+// Copy is a split button (copy-menu.ts) whose menu offers the four outputs. On a narrow viewport,
 // and turned vertical on any, the bar keeps what fits (fit.ts) and puts the rest behind More (compact.ts), in the tool sheet's
 // groups (sheet.ts): the same buttons, moved between the arrangements (layout.ts).
 

@@ -16,7 +16,9 @@ vi.mock("../src/source/client", () => ({
   componentOf: vi.fn(async () => ({ framework: "none", chain: [], where: { kind: "silent" } })),
 }));
 
-const { buildBundle, copyBundle } = await import("../src/capture/copy");
+const { buildBundle, copyBundle, estimateCosts } = await import("../src/capture/copy");
+const { pictureSize, textTokens } = await import("../src/capture/estimate");
+const { imageTokens } = await import("../src/shared/geometry");
 const { picture } = await import("../src/capture/picture");
 const { copyFlow } = await import("../src/ui/copy-flow");
 const { createHistory } = await import("../src/ui/history");
@@ -68,6 +70,25 @@ describe("buildBundle per output", () => {
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("[1] comment");
     expect(await text).toContain("image: 10×10");
     expect(await text).not.toContain("Task:");
+  });
+});
+
+describe("Copy's menu prices what the copy gives", () => {
+  it.each(["picture", "printed", "text", "image"] as const)("%s: the menu's cost is the copied picture and text", async (output) => {
+    // The picture's real size: its cuts stacked, as picture() stacks them.
+    if (output !== "text")
+      vi.mocked(picture).mockImplementationOnce(async (cuts, strip) => ({
+      blob: new Blob(["png"], { type: "image/png" }),
+      size: pictureSize(
+        cuts.map((c) => c.region),
+        strip,
+      ),
+    }));
+    const ctx = setup(output);
+    const costs = await estimateCosts(ctx);
+    const { text, image } = buildBundle(ctx);
+    const pic = await image;
+    expect(costs[output]).toBe((pic ? imageTokens(pic.size) : 0) + textTokens((await text) ?? ""));
   });
 });
 
