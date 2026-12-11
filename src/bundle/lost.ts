@@ -5,16 +5,23 @@
 import { OUTPUT_LABEL, type Output } from "../shared/output";
 import type { Bundle } from "./types";
 
-/** "[1] [2]" for a few, "[1]–[7]" for many. */
+/** A run of this many numbers in a row reads as a range. */
+const RANGE_FROM = 3;
+
+/** Each number said: "[1] [2] [5] [9]"; three or more in a row as a range: "[1]–[4] [7]". */
 function numbers(ns: number[]): string {
-  const first = ns[0];
-  const last = ns.at(-1);
-  return ns.length > 3 ? `[${first}]–[${last}]` : ns.map((n) => `[${n}]`).join(" ");
+  const runs: number[][] = [];
+  for (const n of ns) {
+    const run = runs.at(-1);
+    if (run && run.at(-1) === n - 1) run.push(n);
+    else runs.push([n]);
+  }
+  return runs.map((run) => (run.length >= RANGE_FROM ? `[${run[0]}]–[${run.at(-1)}]` : run.map((n) => `[${n}]`).join(" "))).join(" ");
 }
 
 /** The strip of a picture that does not print its words, or null when nothing numbered has words. */
 export function lostLine(b: Bundle, output: Exclude<Output, "printed" | "text">): string | null {
-  const said = [...b.pins.filter((p) => p.note.trim()).map((p) => p.n), ...b.shapeNotes.map((s) => s.n)].sort((x, y) => x - y);
+  const said = [...new Set([...b.pins.filter((p) => p.note.trim()).map((p) => p.n), ...b.shapeNotes.map((s) => s.n)])].sort((x, y) => x - y);
   if (!said.length) return null;
   const which = numbers(said);
   const printed = `"${OUTPUT_LABEL.printed}"`;

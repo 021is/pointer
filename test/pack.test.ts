@@ -91,6 +91,21 @@ describe("the packing's rules", () => {
     ]);
   });
 
+  it("three columns win for one tall part and six short ones: each next part into the shortest column", () => {
+    const p = packRegions([part(100, 600), ...Array.from({ length: 6 }, () => part(100, 190))], null);
+    const [x1, x2] = [100 + GAP, 2 * (100 + GAP)];
+    expect(p.placed.map((q) => [q.left, q.top])).toEqual([
+      [0, 0],
+      [x1, 0],
+      [x2, 0],
+      [x1, 190 + GAP],
+      [x2, 190 + GAP],
+      [x1, 2 * (190 + GAP)],
+      [x2, 2 * (190 + GAP)],
+    ]);
+    expect(p).toMatchObject({ width: 3 * 100 + 2 * GAP, height: 600 });
+  });
+
   it("parts that fit side by side at full size are not shrunk to fit a column", () => {
     // Stacked, three 600-tall parts pass the 1568 px edge; in one row (1520 × 600) they fit as they are.
     const p = packRegions([part(500, 600), part(500, 600), part(500, 600)], null);

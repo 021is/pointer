@@ -76,6 +76,13 @@ describe("what the page offers, read from the DOM", () => {
     expect(roleOf(document.querySelector("a") as Element)).toBeUndefined();
   });
 
+  it("a field wrapped in its label, with no id, is named by that label", () => {
+    document.body.innerHTML = `<label>Email address <input type="email"></label><label for="pw">Password</label><input id="pw">`;
+    const [wrapped, byFor] = document.querySelectorAll("input");
+    expect(nameOf(wrapped as Element)).toBe("Email address");
+    expect(nameOf(byFor as Element)).toBe("Password");
+  });
+
   it("the part a card's own title sits in is the list's heading, never the next card's title", () => {
     document.body.innerHTML = `<section><h2>This week</h2><div class="grid">
       <article><div class="body"><h3>Night Market</h3><p>Fri</p></div></article>

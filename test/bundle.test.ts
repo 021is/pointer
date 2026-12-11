@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clip, formatBundle, formatDrawings } from "../src/bundle/format";
+import { formatBundle, formatDrawings } from "../src/bundle/format";
+import { clip } from "../src/shared/text";
 import { firstFamily, keyStyles, toHex } from "../src/bundle/key-styles";
 import type { Bundle, PinInfo } from "../src/bundle/types";
 

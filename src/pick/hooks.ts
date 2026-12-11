@@ -3,16 +3,16 @@
 // the code for these when no file is known (a production site), and they tell which one was
 // meant when a file is.
 
+import { clip, flat } from "../shared/text";
+
 const TEST_IDS = ["data-testid", "data-test-id", "data-test", "data-cy", "data-qa"] as const;
 const NAME_MAX = 60;
 /** How far up a test id or a container is looked for. */
 const UP = 3;
 const CONTAINER_UP = 8;
 
-const flat = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
 /** The words as shown: a <br> or a block apart is a space, not glued ("Progressive<br>JavaScript"). */
 const shown = (el: Element | null | undefined) => flat(el instanceof HTMLElement ? el.innerText : el?.textContent);
-const clipped = (s: string) => (s.length <= NAME_MAX ? s : `${s.slice(0, NAME_MAX - 1)}…`);
 
 /** A test id on the element or close above it, with the attribute it is in. */
 export function testIdOf(el: Element): string | undefined {
@@ -66,19 +66,28 @@ export function roleOf(el: Element): string | undefined {
   return IMPLICIT[tag];
 }
 
-/** Its accessible name, the way a screen reader would say it, short: a label, then its words. */
-export function nameOf(el: Element): string | undefined {
+/** The fields a <label> names, by its `for` or by wrapping them (meter, output and progress too,
+ *  rarely marked; left out). */
+const labelled = (el: Element): el is HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement =>
+  el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement || el instanceof HTMLButtonElement;
+
+/** The name it was given rather than its words: aria-label, aria-labelledby, its <label>, alt, title. */
+export function labelOf(el: Element): string {
   const by = el.getAttribute("aria-labelledby");
-  const labelled = by
+  const byIds = by
     ? by
         .split(/\s+/)
         .map((id) => shown(el.ownerDocument.getElementById(id)))
         .join(" ")
     : "";
-  const label = el.id && el instanceof HTMLElement && "labels" in el ? shown((el as HTMLInputElement).labels?.[0]) : "";
-  const own = flat(el.getAttribute("aria-label")) || flat(labelled) || label || flat(el.getAttribute("alt")) || flat(el.getAttribute("title"));
-  const words = own || shown(el) || flat(el.getAttribute("placeholder"));
-  return words ? clipped(words) : undefined;
+  const label = labelled(el) ? shown(el.labels?.[0]) : "";
+  return flat(el.getAttribute("aria-label")) || flat(byIds) || label || flat(el.getAttribute("alt")) || flat(el.getAttribute("title"));
+}
+
+/** Its accessible name, the way a screen reader would say it, short: a label, then its words. */
+export function nameOf(el: Element): string | undefined {
+  const words = labelOf(el) || shown(el) || flat(el.getAttribute("placeholder"));
+  return words ? clip(words, NAME_MAX) : undefined;
 }
 
 const HEADING = "h1,h2,h3,h4,h5,h6,[role=heading],legend,caption,figcaption";
@@ -112,10 +121,10 @@ export function containerOf(el: Element): string | undefined {
     const role = roleOf(node);
     const kind = LANDMARK[node.tagName.toLowerCase()] ?? (role === "dialog" || role === "alertdialog" ? "dialog" : role === "region" ? "region" : null);
     const label = flat(node.getAttribute("aria-label"));
-    if (kind && label) return `${kind} "${clipped(label)}"`;
+    if (kind && label) return `${kind} "${clip(label, NAME_MAX)}"`;
     const heading = [...node.querySelectorAll(HEADING)].find((h) => headsOver(h, el, node as Element));
-    const words = shown(heading);
-    if (words) return kind ? `${kind} "${clipped(words)}"` : `"${clipped(words)}"`;
+    const words = clip(shown(heading), NAME_MAX);
+    if (words) return kind ? `${kind} "${words}"` : `"${words}"`;
     if (kind === "dialog") return "a dialog";
   }
   return undefined;

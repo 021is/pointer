@@ -11,7 +11,7 @@ export const GUIDE_HINT = "A short guide for the agent. Turn it off once a chat 
 
 /** What the agent reads, under the task line, when the guide is on. */
 export const GUIDE_TEXT =
-  'How to read: [n] "…" is the user\'s words (one or two words: say how you read them). "find:" leads to the code, surest first: file:line (A › B: the app\'s A renders the shared B), test id, role "name", words to search (then translation files), where it sits, css last. A shared part (A › B, alike): ask the user first, everywhere or only here? An idea?: critique as a UI/UX expert, what\'s wrong and why, 2–3 fixes, best first.';
+  'How to read: [n] "…" is the user\'s words (one or two words: say how you read them). "find:" leads to the code, surest first: file:line (A › B: the app\'s A renders the shared B), test id, role "name", words to search (then translation files), where it sits, css last. A shared part (A › B, alike): ask the user first, everywhere or only here?';
 
 /** The guide as kept in storage. */
 export type GuideKept = "on" | "off";

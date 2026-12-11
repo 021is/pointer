@@ -2,6 +2,7 @@
 // Every line earns its place: what is unknown says why, what is empty is left out.
 
 import { GUIDE_TEXT } from "../shared/guide";
+import { clip } from "../shared/text";
 import { findLine, findParts, formatSource } from "./find";
 import type { Bundle, CropInfo, CropShown, DrawingSummary, PinInfo, ShapeNote } from "./types";
 
@@ -80,11 +81,6 @@ export function safeUrl(href: string): string {
 const TEXT_MAX = 80;
 const CLASS_MAX = 160;
 
-export function clip(s: string, max: number): string {
-  const flat = s.replace(/\s+/g, " ").trim();
-  return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`;
-}
-
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
@@ -106,7 +102,7 @@ export function formatDrawings(d: DrawingSummary): string | null {
  * (021is/code-rules PRINCIPLES § Messages from Pointer).
  */
 export const IDEA_ASK =
-  "An idea? is a question: critique it, build nothing until the user picks.";
+  "Idea?: critique as a UI/UX expert, 2–3 fixes, build nothing until the user picks.";
 
 /** The user's words, as they wrote them, on one line. */
 const said = (note: string) => (note.trim() ? `"${note.trim().replace(/\s*\n\s*/g, " / ")}"` : "");

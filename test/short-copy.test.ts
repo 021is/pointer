@@ -63,7 +63,7 @@ const OLD_FULL = 160;
 describe("the task, one line", () => {
   it("asks for the check at the same size and theme, an idea's ask kept short", () => {
     const [, task] = formatStrip(bundle(false), true).split("\n");
-    expect(task).toBe("Task: do each [n], check it at this size and theme, answer per [n]. An idea? is a question: critique it, build nothing until the user picks.");
+    expect(task).toBe("Task: do each [n], check it at this size and theme, answer per [n]. Idea?: critique as a UI/UX expert, 2–3 fixes, build nothing until the user picks.");
   });
 
   it("the guide follows the task while it is on, once per copy; off, it is gone", () => {

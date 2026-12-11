@@ -35,6 +35,14 @@ describe("the instruction, once per copy", () => {
     expect(count(text, "build nothing")).toBe(1);
   });
 
+  it("with the reading guide on, an idea's ask is still said once", () => {
+    for (const text of [formatBundle({ ...bundle, guide: true }), formatStrip({ ...bundle, guide: true }, true)]) {
+      expect(count(text, "How to read")).toBe(1);
+      expect(count(text, "critique")).toBe(1);
+      expect(count(text, "UI/UX expert")).toBe(1);
+    }
+  });
+
   it("beside a picture that prints the task, the text leaves it out", () => {
     const beside = formatBeside(bundle);
     expect(count(beside, "Task:")).toBe(0);

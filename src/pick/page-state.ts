@@ -2,13 +2,11 @@
 // open, and the element's own state (disabled, selected…). The agent checks its change in that same
 // state. Hover is not told: the user's pointer is on Pointer's own layer when a copy is made.
 
-import { nameOf } from "./hooks";
+import { clip } from "../shared/text";
+import { labelOf, nameOf } from "./hooks";
 
 const OPEN_MAX = 2;
 const LABEL_MAX = 40;
-
-const flat = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
-const clipped = (s: string) => (s.length <= LABEL_MAX ? s : `${s.slice(0, LABEL_MAX - 1)}…`);
 
 /** Shown: not hidden by an attribute or by `display: none` / `visibility: hidden` up its tree. */
 function shown(el: Element): boolean {
@@ -38,11 +36,11 @@ function theme(): string {
   return matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark theme" : "light theme";
 }
 
-/** A dialog's own name: its label, or its first heading. */
+/** A dialog's own name: its label (as an element's, hooks.ts), else its first heading; never all its words. */
 function dialogName(d: Element): string {
-  const by = d.getAttribute("aria-labelledby");
-  const label = flat(d.getAttribute("aria-label")) || flat(by && document.getElementById(by)?.textContent) || flat(d.querySelector("h1,h2,h3,h4,[role=heading]")?.textContent);
-  return label ? `dialog "${clipped(label)}" open` : "a dialog open";
+  const heading = d.querySelector("h1,h2,h3,h4,[role=heading]");
+  const label = clip(labelOf(d) || (heading ? nameOf(heading) : ""), LABEL_MAX);
+  return label ? `dialog "${label}" open` : "a dialog open";
 }
 
 /** The theme, then each dialog and menu left open (named by its title or the button that opened it). */
@@ -51,7 +49,7 @@ export function pageState(): string[] {
   const triggers = [...document.querySelectorAll("[aria-expanded=true][aria-haspopup]:not([aria-haspopup=false])")].filter(shown);
   const menus = triggers.map((t) => {
     const name = nameOf(t);
-    return name ? `menu "${clipped(name)}" open` : "a menu open";
+    return name ? `menu "${clip(name, LABEL_MAX)}" open` : "a menu open";
   });
   if (!menus.length && [...document.querySelectorAll("[role=menu], [role=listbox]")].some(shown)) menus.push("a menu open");
   return [theme(), ...dialogs.slice(0, OPEN_MAX).map(dialogName), ...menus.slice(0, OPEN_MAX)];
