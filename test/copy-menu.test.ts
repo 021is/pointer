@@ -4,7 +4,7 @@ import { type Size, imageTokens } from "../src/shared/geometry";
 import { isPreviewRequest } from "../src/shared/messages";
 import { copiedLabel } from "../src/ui/copy-flow";
 import { markAt, shifted, toSegment } from "../src/ui/move";
-import { OUTPUTS, OUTPUT_LABEL } from "../src/shared/output";
+import { DEFAULT_OUTPUT, OUTPUTS, OUTPUT_LABEL } from "../src/shared/output";
 import { initialState, otherOutput, wantsImage } from "../src/ui/state";
 import type { Mark } from "../src/marks/types";
 
@@ -50,11 +50,14 @@ describe("Copy's choices", () => {
     expect(wantsImage({ ...initialState(), output: "text" })).toBe(false);
     expect(otherOutput("image")).toBe("text");
     expect(otherOutput("printed")).toBe("text");
-    expect(otherOutput("text")).toBe("picture");
+    expect(otherOutput("text")).toBe("printed");
   });
 
-  it("start with Comment, Picture + text, and no clearing", () => {
-    expect(initialState()).toMatchObject({ tool: "comment", output: "picture", clearAfterCopy: false });
+  // Edvard, 2026-12-11, after pasting a copy into Claude web, ChatGPT web and the Airport chat:
+  // each kept only one part of a picture + text paste, so the words go on the picture too.
+  it("start with Comment, Picture with text on it, and no clearing", () => {
+    expect(initialState()).toMatchObject({ tool: "comment", output: "printed", clearAfterCopy: false });
+    expect(DEFAULT_OUTPUT).toBe("printed");
   });
 
   it("confirm on the button with marks and tokens", () => {

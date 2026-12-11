@@ -20,7 +20,19 @@ describe("Picture | Text switch", () => {
     const { output, text, picture } = bar();
     text?.click();
     picture?.click();
-    expect(output.mock.calls).toEqual([["text"], ["picture"]]);
+    expect(output.mock.calls).toEqual([["text"], ["printed"]]);
+  });
+
+  it("Copy's menu says under Picture + text which chats keep both parts; no other row has a hint", () => {
+    const { tb } = bar();
+    const rows = [...tb.el.querySelectorAll(".copygroup .menu .item[role=menuitemradio]")];
+    expect(rows.map((r) => r.querySelector(".hint")?.textContent ?? null)).toEqual([
+      "Two parts. For chats that keep both, like 021 Airport.",
+      null,
+      null,
+      null,
+    ]);
+    expect(rows[0]?.querySelector(".name")?.firstChild?.textContent).toBe("Picture + text");
   });
 
   it("Picture stays lit for Picture only, and Copy names the difference", () => {

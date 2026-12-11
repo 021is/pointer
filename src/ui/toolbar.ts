@@ -17,7 +17,7 @@ import { type CopyMenu, createCopyMenu } from "./copy-menu";
 import { type Laid, Relayout, fitRow, relayout, rowCandidates, seenPart } from "./fit";
 import { type IconName, icon } from "./icons";
 import type { Costs } from "../capture/estimate";
-import type { Output } from "../shared/output";
+import { DEFAULT_OUTPUT, type Output } from "../shared/output";
 import { type State, type Tool, pictureOnly } from "./state";
 import { type DrawEntry, createDrawMenu } from "./draw-menu";
 import { REDO_KEY, UNDO_KEY } from "./history";
@@ -177,7 +177,7 @@ export function createToolbar(act: BarActions): Toolbar {
   });
   // Picture lights for both picture outputs; the Copy menu tells Picture + text from Picture only.
   const outputs = new Map<"picture" | "text", HTMLButtonElement>([
-    ["picture", button("picture", "Copy gives a picture", "I", () => act.output("picture"), "Picture")],
+    ["picture", button("picture", "Copy gives a picture", "I", () => act.output(DEFAULT_OUTPUT), "Picture")],
     ["text", button("textOnly", "Copy gives the text only, ~3× cheaper", "I", () => act.output("text"), "Text")],
   ]);
   const toggle = Object.assign(document.createElement("span"), { className: "switch" });
@@ -193,7 +193,7 @@ export function createToolbar(act: BarActions): Toolbar {
   const carets = { drawCaret: partOf(draw.el, ".caret"), copyCaret: partOf(menu.el, ".caret") };
   const parts: Parts = { ...tool, ...carets, draw: draw.el, colors: colors.el, image, undo, redo, clear, styles, output: toggle, copy: menu.el };
   const placer = createPlacer(bar, act.keepPlace);
-  let shown: Output = "picture";
+  let shown: Output = DEFAULT_OUTPUT;
   let colorsSeen = false;
   const turn = button("turn", "Turn the bar: vertical or horizontal", "", () => {
     placer.turn();
