@@ -1,6 +1,6 @@
-// The Pointer lines printed under the picture, so one paste carries both: chats keep only the
-// image of a text + image paste (Edvard's try, 2026-11-18). Pixels cost about what the same text
-// does (a 1000×18 px line ≈ 24 tokens). Pure layout here; picture.ts draws it.
+// The Pointer lines printed under the picture for "Picture with text on it", so one paste carries
+// both in a chat that keeps only the image of a text + image paste. Pixels cost about what the
+// same text does (a 1000×18 px line ≈ 24 tokens). Pure layout here; picture.ts draws it.
 
 export const STRIP = {
   font: '14px ui-monospace, "SF Mono", Menlo, Consolas, monospace',

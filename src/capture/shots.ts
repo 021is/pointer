@@ -15,8 +15,8 @@ import { type Outcome, type Stop, planSweep } from "./sweep";
 export type Cut = { shot: HTMLImageElement; region: Region; scene: Scene; pasted: readonly Laid[] };
 
 /** The page now, in viewport coordinates: the crop frames, the scene, the pasted images, and the
- *  region to show when there is no crop (one crop around every mark). */
-export type Now = () => { frames: readonly { label: string; rect: Rect }[]; scene: Scene; laid: readonly Laid[]; whole: Rect };
+ *  parts to show when there is no crop frame (the marks, near ones together; at least one). */
+export type Now = () => { frames: readonly { label: string; rect: Rect }[]; scene: Scene; laid: readonly Laid[]; parts: readonly Rect[] };
 
 /** The cuts in the crops' order, and what became of the crops not wholly in them. */
 export type Shots = Outcome & { cuts: Cut[] };
@@ -89,7 +89,8 @@ export async function shoot(host: HTMLElement, crops: readonly Crop[], now: Now)
   try {
     if (!frames.length) {
       const shot = await screenshot();
-      return { cuts: [{ shot, region: { label: null, rect: first.whole }, scene: first.scene, pasted: first.laid }], larger: [], gone: [], unseen: [] };
+      const cuts = first.parts.map((rect) => ({ shot, region: { label: null, rect }, scene: first.scene, pasted: first.laid }));
+      return { cuts, larger: [], gone: [], unseen: [] };
     }
     const cuts: Cut[] = [];
     const gone: string[] = [];

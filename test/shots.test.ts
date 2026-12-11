@@ -25,7 +25,7 @@ function page(crops: { y: number; h: number }[]) {
     frames: marks.map((m, i) => ({ label: String.fromCharCode(65 + i), rect: { ...m.rect, y: m.rect.y - scrollY } })),
     scene,
     laid: [],
-    whole: { x: 0, y: 0, w: innerWidth, h: innerHeight },
+    parts: [{ x: 0, y: 0, w: innerWidth, h: innerHeight }],
   });
   return { marks, now };
 }
@@ -105,7 +105,7 @@ describe("shoot", () => {
     at(0);
     const marks: Crop[] = [{ kind: "crop", el: null, rect: { x: 20, y: 3000, w: 300, h: 100 } }];
     // Stuck above the view whatever the scroll (a sticky box, a closed panel): never in view.
-    const now = () => ({ frames: [{ label: "A", rect: { x: 20, y: -500, w: 300, h: 100 } }], scene, laid: [], whole: { x: 0, y: 0, w: 400, h: 800 } });
+    const now = () => ({ frames: [{ label: "A", rect: { x: 20, y: -500, w: 300, h: 100 } }], scene, laid: [], parts: [{ x: 0, y: 0, w: 400, h: 800 }] });
     const shots = await shoot(document.createElement("div"), marks, now);
     expect(shots).toMatchObject({ cuts: [], larger: [], gone: [], unseen: ["A"] });
   });
@@ -130,7 +130,7 @@ describe("shoot", () => {
       ],
       scene,
       laid: [],
-      whole: { x: 0, y: 0, w: 400, h: 800 },
+      parts: [{ x: 0, y: 0, w: 400, h: 800 }],
     });
     const { screenshot } = await import("../src/capture/picture");
     vi.mocked(screenshot).mockImplementationOnce(async () => {

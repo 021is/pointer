@@ -85,14 +85,14 @@ describe("the one-line outputs", () => {
     );
   });
 
-  it("an idea: the same ask every time, the thought when there is one, and the task says it is a question", () => {
+  it("an idea: its thought when there is one, and the ask once, in the task line", () => {
     const idea = (note: string): PinInfo => ({ n: 4, kind: "idea", component: comp("EventCard", "src/EventCard.tsx", 27), el: el("div.card"), changes: [], note });
     const text = formatStrip(bundle([idea("too busy?")]), false).split("\n");
-    expect(text.at(-1)).toBe(`[4] idea? EventCard (src/EventCard.tsx:27) · your thought: "too busy?" ${IDEA_ASK}`);
-    expect(text[1]).toContain("An idea? [n] is a question, not a change");
-    expect(formatStrip(bundle([idea("")]), false).split("\n").at(-1)).toBe(`[4] idea? EventCard (src/EventCard.tsx:27) ${IDEA_ASK}`);
+    expect(text.at(-1)).toBe(`[4] idea? EventCard (src/EventCard.tsx:27) · your thought: "too busy?"`);
+    expect(text[1]).toContain(IDEA_ASK);
+    expect(formatStrip(bundle([idea("")]), false).split("\n").at(-1)).toBe("[4] idea? EventCard (src/EventCard.tsx:27)");
     expect(IDEA_ASK).toBe(
-      "→ as a UI/UX expert and design critic: what's wrong here and why, then 2–3 fixes, your recommendation first; ask before building",
+      "An idea? [n] is a question, not a change: answer it as a UI/UX expert and design critic (what's wrong here and why, then 2–3 fixes, your recommendation first) and build nothing for it until the user picks.",
     );
   });
 });

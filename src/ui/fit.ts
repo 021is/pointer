@@ -10,7 +10,7 @@
 // past its cell), so the widths are measured, never assumed: layout.ts measures each cell as laid
 // out, toolbar.ts reads the seen width, and this only takes both and says what fits. Pure.
 
-import type { Output } from "./state";
+import type { Output } from "../shared/output";
 import { type Part, isCaret } from "./sheet";
 
 /** The space between two cells of the row; a menu's ▾ sits against its tool, with no gap. Slim

@@ -2,10 +2,9 @@
 // buttons to copy the picture or the text from here.
 
 import type { Preview, PreviewAsk } from "./shared/messages";
-import type { Output } from "./ui/state";
+import { OUTPUT_LABEL } from "./shared/output";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const LABEL: Record<Output, string> = { picture: "Picture + text", text: "Text only", image: "Picture only" };
 
 function done(message: string) {
   $("done").textContent = message;
@@ -24,7 +23,7 @@ async function show() {
     $("summary").textContent = "This preview is gone: make a new one from Copy's menu (▾ → Preview in a new tab).";
     return;
   }
-  $("summary").textContent = `${LABEL[p.output]} · about ${p.tokens} tokens for your agent.`;
+  $("summary").textContent = `${OUTPUT_LABEL[p.output]} · about ${p.tokens} tokens for your agent.`;
   $("actions").hidden = false;
   const picture = $<HTMLButtonElement>("copy-picture");
   const text = $<HTMLButtonElement>("copy-text");

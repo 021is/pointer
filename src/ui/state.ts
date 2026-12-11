@@ -17,6 +17,7 @@ import {
 } from "../marks/types";
 import type { Point, Rect } from "../shared/geometry";
 import { boundsOf, dragRect, inflate } from "../shared/geometry";
+import type { Output } from "../shared/output";
 import { shiftLine } from "../draw/gap";
 
 export type Tool =
@@ -44,23 +45,11 @@ export type State = {
   /** The crop frame being dragged right now, in page coordinates. */
   framing: Rect | null;
   hover: { el: Element; label: string } | null;
-  /**
-   * What Copy gives, chosen in Copy's menu (Edvard, 2026-11-18): the picture with its text, the
-   * compact text only (about 3× cheaper when his words say enough), or the picture alone.
-   */
+  /** What Copy gives, chosen in Copy's menu (shared/output.ts). */
   output: Output;
   /** Start fresh after a copy (the marks come back with Undo). */
   clearAfterCopy: boolean;
 };
-
-export type Output = "picture" | "text" | "image";
-
-/** The menu's order and its words. */
-export const OUTPUTS: readonly { output: Output; label: string }[] = [
-  { output: "picture", label: "Picture + text" },
-  { output: "text", label: "Text only" },
-  { output: "image", label: "Picture only" },
-];
 
 /** Comment is the first tool: click anywhere and say what you want (Edvard: "the most intuitive"). */
 export function initialState(): State {
@@ -252,7 +241,7 @@ export function wantsImage(state: State): boolean {
   return state.output !== "text";
 }
 
-/** I flips between the picture and the text (Picture only is chosen in the menu). */
+/** I flips between the picture and the text (the other pictures are chosen in the menu). */
 export const otherOutput = (o: Output): Output => (o === "text" ? "picture" : "text");
 
 /** Every tool says whether it only makes sense in a picture: a new tool must choose. */
@@ -278,9 +267,9 @@ export const pictureOnly = (tool: Tool) => PICTURE_ONLY[tool];
 
 export type Mode = { tool: Tool; output: Output };
 
-/** Choosing a tool: one that only works in a picture switches the output back to Picture. */
+/** Choosing a tool: one that only works in a picture switches Text back to Picture. */
 export function chooseTool(mode: Mode, tool: Tool): Mode {
-  return { tool, output: pictureOnly(tool) ? "picture" : mode.output };
+  return { tool, output: pictureOnly(tool) && mode.output === "text" ? "picture" : mode.output };
 }
 
 /** An image pasted or added: Move at once, whatever the tool, so the next drag moves it (Edvard,

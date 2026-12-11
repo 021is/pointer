@@ -34,6 +34,11 @@ describe("the bar's mode rules", () => {
     expect(chooseTool({ tool: "pen", output: "text" }, "comment")).toEqual({ tool: "comment", output: "text" });
   });
 
+  it("a picture-only tool keeps a picture output chosen in Copy's menu", () => {
+    expect(chooseTool({ tool: "pick", output: "printed" }, "pen")).toEqual({ tool: "pen", output: "printed" });
+    expect(chooseTool({ tool: "pick", output: "image" }, "crop")).toEqual({ tool: "crop", output: "image" });
+  });
+
   it("switching to Text puts a picture-only tool down for pick, and keeps the others", () => {
     expect(chooseOutput({ tool: "crop", output: "picture" }, "text")).toEqual({ tool: "pick", output: "text" });
     expect(chooseOutput({ tool: "comment", output: "picture" }, "text")).toEqual({ tool: "comment", output: "text" });

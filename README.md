@@ -139,19 +139,23 @@ the element.
 
 ### What Copy gives
 
-<p align="center"><img src="store/screenshot-4-copy-menu.png" width="800" alt="The Copy menu: picture and text, text only, picture only, each with its token cost"></p>
+<p align="center"><img src="store/screenshot-4-copy-menu.png" width="800" alt="The Copy menu: picture and text, text only, picture only, picture with text on it, each with its token cost"></p>
 
-- **Picture + text** (the default): the picture, with a compact form of the lines printed in a dark
-  strip under it, plus the full text. Claude Code keeps only the image of a paste, so the picture
-  alone still carries each mark's component, file:line, changes and note.
+- **Picture + text** (the default): one copy with two parts, a picture of only the parts you
+  marked (their numbers on it, no words) and the full lines as text. Your agent reads your words
+  exactly, and the picture costs as little as it can.
 - **Text only:** just the lines, about 30 to 40 tokens a mark. That's about 3× cheaper than a
   picture, when the words say enough.
-- **Picture only:** the picture with no strip and no text.
+- **Picture only:** the picture with no text.
+- **Picture with text on it:** the picture with a compact form of the lines printed in a dark strip
+  under it, plus the full text. For a chat that keeps only the picture of a paste.
 
-Every copy opens with one `Task:` line, so any agent knows what the numbers, files and changes
-mean and what to do with them. The picture is cropped to your marks and stays within what Claude
-reads at full size (≤ 1568 px a side, ≤ 1.15 MP). When it would not fit, the frames shrink, never
-the text.
+Every copy says its `Task:` line once, so any agent knows what the numbers, files and changes
+mean and what to do with them. The picture is cut to your marks at one pixel per CSS pixel (a
+Retina screen is brought down), each part with a small margin: marks far apart become separate
+parts, stacked, so the page between them is not in the picture. It stays within what Claude reads
+at full size (≤ 1568 px a side, ≤ 1.15 MP). When it would not fit, the frames shrink, never the
+text.
 
 ## Where the file and line come from
 

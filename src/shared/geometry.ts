@@ -62,8 +62,11 @@ export function boundsOf(points: readonly Point[]): Rect | null {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
-export function union(rects: readonly Rect[]): Rect | null {
-  return boundsOf(rects.flatMap((r) => [{ x: r.x, y: r.y }, { x: r.x + r.w, y: r.y + r.h }]));
+/** The smallest box around two boxes. */
+export function around(a: Rect, b: Rect): Rect {
+  const x = Math.min(a.x, b.x);
+  const y = Math.min(a.y, b.y);
+  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
 }
 
 export function inflate(r: Rect, by: number): Rect {
@@ -80,14 +83,41 @@ export function intersect(r: Rect, bounds: Rect): Rect | null {
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
+/** The context kept around the marks in a picture with no crop frame, in CSS pixels. */
+export const MARGIN = 16;
+/** Marks whose boxes (with their margins) are at most this far apart share one crop; farther
+ *  apart, each gets its own and the space between is not drawn. */
+export const JOIN = 96;
+
+/** How far apart two boxes are: the larger of the gaps across and down, 0 when they overlap. */
+function apart(a: Rect, b: Rect): number {
+  const across = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w), 0);
+  const down = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h), 0);
+  return Math.max(across, down);
+}
+
 /**
- * The picture's crop, in viewport CSS pixels: every mark's box plus a margin of context, kept
- * inside the viewport. Null when nothing is on screen (the caller then takes the whole view).
+ * The picture's crops when no crop frame is drawn, in viewport CSS pixels: the marks' boxes plus
+ * a margin of context, those near each other in one crop, kept inside the viewport, top to
+ * bottom. Empty when nothing is on screen (the caller then takes the whole view).
  */
-export function cropFor(boxes: readonly Rect[], viewport: Size, margin = 24): Rect | null {
-  const all = union(boxes);
-  if (!all) return null;
-  return intersect(inflate(all, margin), { x: 0, y: 0, w: viewport.w, h: viewport.h });
+export function cropsFor(boxes: readonly Rect[], viewport: Size): Rect[] {
+  const view = { x: 0, y: 0, w: viewport.w, h: viewport.h };
+  let parts = boxes.map((b) => intersect(inflate(b, MARGIN), view)).filter((r): r is Rect => r !== null);
+  // Join two parts near each other until none are: a chain of near marks becomes one crop.
+  for (let pair = nearPair(parts); pair; pair = nearPair(parts)) {
+    const [a, b] = pair;
+    parts = [...parts.filter((p) => p !== a && p !== b), around(a, b)];
+  }
+  return parts.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+function nearPair(parts: readonly Rect[]): [Rect, Rect] | null {
+  for (const [i, a] of parts.entries()) {
+    const b = parts.slice(i + 1).find((other) => apart(a, other) <= JOIN);
+    if (b) return [a, b];
+  }
+  return null;
 }
 
 /**

@@ -1,20 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { costsOf, pictureSize, textTokens } from "../src/capture/estimate";
+import { imageTokens } from "../src/shared/geometry";
 import { isPreviewRequest } from "../src/shared/messages";
 import { copiedLabel } from "../src/ui/copy-flow";
 import { markAt, shifted, toSegment } from "../src/ui/move";
-import { OUTPUTS, initialState, otherOutput, wantsImage } from "../src/ui/state";
+import { OUTPUTS, OUTPUT_LABEL } from "../src/shared/output";
+import { initialState, otherOutput, wantsImage } from "../src/ui/state";
 import type { Mark } from "../src/marks/types";
 
 describe("what each output costs, before copying", () => {
   const regions = [{ label: null, rect: { x: 0, y: 0, w: 600, h: 400 } }];
 
-  it("prices pictures like Claude (w×h/750) and text at ~3.3 characters a token", () => {
+  it("prices pictures like Claude (w×h/750), text at ~3.3 characters a token, and both parts of a copy", () => {
     expect(textTokens("x".repeat(33))).toBe(10);
-    const costs = costsOf(regions, "Pointer · line one\n[1] pick · Card", "short text");
+    const texts = { full: "Pointer · full lines", beside: "Pointer · beside", compact: "short text", strip: "Pointer · line one\n[1] pick · Card" };
+    const costs = costsOf(regions, texts);
     expect(costs.image).toBe(Math.ceil((600 * 400) / 750));
-    expect(costs.picture).toBeGreaterThan(costs.image);
+    expect(costs.picture).toBe(costs.image + textTokens(texts.full));
     expect(costs.text).toBe(textTokens("short text"));
+    expect(costs.printed).toBe(imageTokens(pictureSize(regions, texts.strip)) + textTokens(texts.beside));
   });
 
   it("a picture's strip makes it taller, never narrower than the strip's width", () => {
@@ -25,16 +29,19 @@ describe("what each output costs, before copying", () => {
   });
 
   it("no regions (every crop scrolled away) costs no picture", () => {
-    expect(costsOf(null, "a", "b")).toMatchObject({ picture: 0, image: 0 });
+    expect(costsOf(null, { full: "a", beside: "a", compact: "b", strip: "c" })).toMatchObject({ picture: 1, image: 0, printed: 1 });
   });
 });
 
 describe("Copy's choices", () => {
-  it("are three, in the menu's order; Text only is the one without a picture", () => {
-    expect(OUTPUTS.map((o) => o.output)).toEqual(["picture", "text", "image"]);
-    expect(wantsImage({ ...initialState(), output: "image" })).toBe(true);
+  it("are four, in the menu's order, with their words; Text only is the one without a picture", () => {
+    expect(OUTPUTS).toEqual(["picture", "text", "image", "printed"]);
+    expect(OUTPUTS.map((o) => OUTPUT_LABEL[o])).toEqual(["Picture + text", "Text only", "Picture only", "Picture with text on it"]);
+    for (const output of ["picture", "image", "printed"] as const) expect(wantsImage({ ...initialState(), output })).toBe(true);
     expect(wantsImage({ ...initialState(), output: "text" })).toBe(false);
     expect(otherOutput("image")).toBe("text");
+    expect(otherOutput("printed")).toBe("text");
+    expect(otherOutput("text")).toBe("picture");
   });
 
   it("start with Comment, Picture + text, and no clearing", () => {

@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-  cropFor,
+  JOIN,
+  MARGIN,
+  around,
+  cropsFor,
   dragRect,
   imageTokens,
   intersect,
   outputSize,
   snapLine,
   toImagePixels,
-  union,
 } from "../src/shared/geometry";
 
 describe("snapLine (Shift on a line or arrow)", () => {
@@ -46,31 +48,50 @@ describe("dragRect (box and ellipse)", () => {
   });
 });
 
-describe("the picture's crop", () => {
+describe("the picture's crops, with no crop frame", () => {
   const viewport = { w: 1280, h: 800 };
 
-  it("holds every mark plus the margin", () => {
-    const crop = cropFor(
+  it("holds marks near each other in one crop, plus the margin", () => {
+    const crops = cropsFor(
       [
         { x: 100, y: 100, w: 50, h: 50 },
-        { x: 300, y: 200, w: 20, h: 20 },
+        { x: 200, y: 160, w: 20, h: 20 },
       ],
       viewport,
     );
-    expect(crop).toEqual({ x: 76, y: 76, w: 268, h: 168 });
+    expect(crops).toEqual([{ x: 100 - MARGIN, y: 100 - MARGIN, w: 120 + 2 * MARGIN, h: 80 + 2 * MARGIN }]);
+  });
+
+  it("cuts marks far apart into crops of their own, top to bottom: the space between is not drawn", () => {
+    const crops = cropsFor(
+      [
+        { x: 1100, y: 600, w: 20, h: 20 },
+        { x: 100, y: 100, w: 20, h: 20 },
+      ],
+      viewport,
+    );
+    expect(crops).toEqual([
+      { x: 100 - MARGIN, y: 100 - MARGIN, w: 20 + 2 * MARGIN, h: 20 + 2 * MARGIN },
+      { x: 1100 - MARGIN, y: 600 - MARGIN, w: 20 + 2 * MARGIN, h: 20 + 2 * MARGIN },
+    ]);
+  });
+
+  it("joins a chain: a mark near one that is near a third makes one crop", () => {
+    const step = (i: number) => ({ x: 100, y: 100 + i * (20 + JOIN), w: 20, h: 20 });
+    expect(cropsFor([step(0), step(2), step(1)], viewport)).toHaveLength(1);
   });
 
   it("stays inside the viewport", () => {
-    expect(cropFor([{ x: -40, y: 780, w: 100, h: 100 }], viewport)).toEqual({ x: 0, y: 756, w: 84, h: 44 });
+    expect(cropsFor([{ x: -40, y: 780, w: 100, h: 100 }], viewport)).toEqual([{ x: 0, y: 780 - MARGIN, w: 60 + MARGIN, h: 20 + MARGIN }]);
   });
 
-  it("is null when nothing is on screen or nothing is marked", () => {
-    expect(cropFor([], viewport)).toBeNull();
-    expect(cropFor([{ x: 2000, y: 2000, w: 10, h: 10 }], viewport)).toBeNull();
+  it("is empty when nothing is on screen or nothing is marked", () => {
+    expect(cropsFor([], viewport)).toEqual([]);
+    expect(cropsFor([{ x: 2000, y: 2000, w: 10, h: 10 }], viewport)).toEqual([]);
   });
 
-  it("union and intersect agree on edges", () => {
-    expect(union([])).toBeNull();
+  it("around holds both boxes, and boxes that only touch do not intersect", () => {
+    expect(around({ x: 10, y: 20, w: 5, h: 5 }, { x: 0, y: 30, w: 4, h: 10 })).toEqual({ x: 0, y: 20, w: 15, h: 20 });
     expect(intersect({ x: 0, y: 0, w: 10, h: 10 }, { x: 10, y: 0, w: 5, h: 5 })).toBeNull();
   });
 });

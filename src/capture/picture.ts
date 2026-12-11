@@ -1,6 +1,7 @@
 // The picture: screenshots of the tab (Pointer's own UI hidden, shots.ts), cropped to the marks,
 // brought to one pixel per CSS pixel, with the marks drawn on by the same SVG the overlay shows,
-// and the Pointer lines printed under it (strip.ts). The PNG comes from a canvas: no metadata.
+// and, for Picture with text on it, the Pointer lines printed under it (strip.ts). The PNG comes
+// from a canvas: no metadata.
 
 import { FRAME_TAB, renderSvg } from "../marks/svg";
 import { type Rect, type Size, toImagePixels } from "../shared/geometry";
@@ -64,9 +65,9 @@ async function drawCut(ctx: CanvasRenderingContext2D, cut: Cut, size: Size, top:
 }
 
 /**
- * The picture: each cut (the crop frames A, B …, or the one auto crop) stacked, each from its own
- * screenshot with its marks on it as they lay there, a letter tab above each frame, and `strip`
- * (the bundle's text) printed under it all.
+ * The picture: each cut (the crop frames A, B …, or the parts around the marks) stacked, each from
+ * its own screenshot with its marks on it as they lay there, a letter tab above each frame, and
+ * `strip` (the bundle's text), when given, printed under it all.
  */
 export async function picture(cuts: readonly Cut[], strip: string | null): Promise<{ blob: Blob; size: Size }> {
   const canvas = document.createElement("canvas");
