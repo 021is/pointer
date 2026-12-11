@@ -7,7 +7,7 @@ import { initialState, moveShape, otherOutput, shapeBox, summarize, wantsImage }
 describe("the bar's Picture | Text switch decides what Copy gives", () => {
   const box = { kind: "box" as const, color: "red" as const, rect: { x: 0, y: 0, w: 9, h: 9 } };
 
-  it("starts on Picture; Text gives text only, even with drawings on the page", () => {
+  it("starts on Picture with text on it; Text gives text only, even with drawings on the page", () => {
     expect(initialState().output).toBe("printed");
     expect(wantsImage(initialState())).toBe(true);
     expect(wantsImage({ ...initialState(), marks: [box], output: "text" })).toBe(false);

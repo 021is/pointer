@@ -3,7 +3,7 @@
 // double tap puts it back, Turn lays it out vertical, a spot is clamped into the view when applied
 // (a resize), and the place is kept per site through the worker (messages.ts, place-ask.ts).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type BarPlace, isPlaceRequest, siteOf } from "../src/shared/messages";
+import { type BarPlace, type BarSpots, isPlaceRequest, siteOf } from "../src/shared/messages";
 import { DOCKED, clampSpot, createPlacer, turned } from "../src/ui/place";
 
 const BAR = { width: 600, height: 44 };
@@ -61,7 +61,7 @@ describe("the grip", () => {
 
   it("puts the bar back on a double tap, and keeps that", () => {
     const { bar, grip, keep, placer } = makePlacer();
-    placer.set({ dir: "row", wide: { x: 40, y: 40 }, narrow: null });
+    placer.set({ wide: { x: 40, y: 40 }, narrow: null });
     expect(bar.style.left).toBe("40px");
     for (let i = 0; i < 2; i++) {
       press(grip, "pointerdown", 50, 50);
@@ -85,7 +85,8 @@ describe("the place", () => {
   it("takes a site's kept spots but keeps the way, which is kept for every site", () => {
     const { bar, placer } = makePlacer();
     placer.setDir("column");
-    placer.set({ dir: "row", wide: { x: 40, y: 40 }, narrow: null });
+    // A place kept per site before the way moved to choices.ts still carries one: it is not taken.
+    placer.set({ dir: "row", wide: { x: 40, y: 40 }, narrow: null } as BarSpots);
     expect(bar.dataset.dir).toBe("column");
     expect(bar.style.left).toBe("40px");
     placer.setDir("row");
@@ -95,7 +96,7 @@ describe("the place", () => {
 
   it("clamps a kept spot from a wider screen into this one", () => {
     const { bar, placer } = makePlacer();
-    placer.set({ dir: "row", wide: { x: 3000, y: 2000 }, narrow: null });
+    placer.set({ wide: { x: 3000, y: 2000 }, narrow: null });
     expect(bar.style.left).toBe(`${innerWidth - BAR.width}px`);
     expect(bar.style.top).toBe(`${innerHeight - BAR.height}px`);
     expect(bar.dataset.x).toBe("right");
@@ -110,11 +111,11 @@ describe("kept per site", () => {
   });
 
   it("lets only a site and a well-formed place into the worker", () => {
-    const place: BarPlace = { dir: "column", wide: { x: 1, y: 2 }, narrow: null };
+    const place: BarSpots = { wide: { x: 1, y: 2 }, narrow: null };
     expect(isPlaceRequest({ type: "bar:save", site: "https://a.example", place })).toBe(true);
     expect(isPlaceRequest({ type: "bar:load", site: "file://" })).toBe(true);
     expect(isPlaceRequest({ type: "bar:load", site: "https://a.example/path" })).toBe(false);
-    expect(isPlaceRequest({ type: "bar:save", site: "https://a.example", place: { ...place, dir: "up" } })).toBe(false);
+    expect(isPlaceRequest({ type: "bar:save", site: "https://a.example", place: { ...place, narrow: "up" } })).toBe(false);
     expect(isPlaceRequest({ type: "bar:save", site: "https://a.example", place: { ...place, wide: { x: Number.NaN, y: 0 } } })).toBe(false);
   });
 });

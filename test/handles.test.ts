@@ -29,7 +29,7 @@ describe("an icon's number drags the icon (it sat on the icon's corner and only 
 });
 
 describe("the bar's mode rules", () => {
-  it("a picture-only tool chosen in Text switches the output to Picture", () => {
+  it("a picture-only tool chosen in Text switches the output to Picture with text on it", () => {
     expect(chooseTool({ tool: "pick", output: "text" }, "pen")).toEqual({ tool: "pen", output: "printed" });
     expect(chooseTool({ tool: "pen", output: "text" }, "comment")).toEqual({ tool: "comment", output: "text" });
   });

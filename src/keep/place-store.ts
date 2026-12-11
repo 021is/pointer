@@ -3,7 +3,7 @@
 // disk, never synced, gone when Chrome closes. A site, not a tab: the bar stays put on every page
 // and tab of it.
 
-import { type PlaceReply, isBarPlace, isPlaceRequest } from "../shared/messages";
+import { type PlaceReply, isBarSpots, isPlaceRequest } from "../shared/messages";
 
 const PREFIX = "bar:";
 
@@ -16,7 +16,8 @@ async function answer(message: unknown): Promise<PlaceReply> {
   }
   const value = (await chrome.storage.session.get(key))[key];
   if (value === undefined) return { ok: true, place: null };
-  return isBarPlace(value) ? { ok: true, place: value } : { ok: false, error: "the bar's kept place is unreadable" };
+  if (!isBarSpots(value)) return { ok: false, error: "the bar's kept place is unreadable" };
+  return { ok: true, place: { wide: value.wide, narrow: value.narrow } };
 }
 
 export function listenPlace(): void {

@@ -4,12 +4,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadPlace, savePlace } from "../src/keep/place-ask";
 import { listenPlace } from "../src/keep/place-store";
-import type { BarPlace, PlaceReply } from "../src/shared/messages";
+import type { BarSpots, PlaceReply } from "../src/shared/messages";
 
 type Sender = { tab?: { id?: number } };
 type Listener = (message: unknown, sender: Sender, reply: (r: PlaceReply) => void) => boolean;
 
-const PLACE: BarPlace = { dir: "column", wide: { x: 40, y: 60 }, narrow: null };
+const SPOTS: BarSpots = { wide: { x: 40, y: 60 }, narrow: null };
 
 /** The worker, listening on a mocked chrome with an in-memory session store. */
 function worker() {
@@ -46,21 +46,21 @@ afterEach(() => {
 describe("the worker keeps the bar's place", () => {
   it("one place per site: every page and tab of a site shares it, another site has its own", async () => {
     const { kept, send } = worker();
-    expect(await send({ type: "bar:save", site: "https://a.example", place: PLACE })).toEqual({ ok: true, place: null });
-    expect(kept).toEqual({ "bar:https://a.example": PLACE });
-    expect(await send({ type: "bar:load", site: "https://a.example" }, { tab: { id: 9 } })).toEqual({ ok: true, place: PLACE });
+    expect(await send({ type: "bar:save", site: "https://a.example", place: SPOTS })).toEqual({ ok: true, place: null });
+    expect(kept).toEqual({ "bar:https://a.example": SPOTS });
+    expect(await send({ type: "bar:load", site: "https://a.example" }, { tab: { id: 9 } })).toEqual({ ok: true, place: SPOTS });
     expect(await send({ type: "bar:load", site: "https://b.example" })).toEqual({ ok: true, place: null });
   });
 
   it("refuses a kept place it can't read, so the bar docks", async () => {
     const { kept, send } = worker();
-    kept["bar:https://a.example"] = { dir: "sideways", wide: null, narrow: null };
+    kept["bar:https://a.example"] = { wide: { x: "left", y: 0 }, narrow: null };
     expect(await send({ type: "bar:load", site: "https://a.example" })).toEqual({ ok: false, error: "the bar's kept place is unreadable" });
   });
 
   it("refuses a message from outside a tab, and keeps nothing", async () => {
     const { kept, send } = worker();
-    expect(await send({ type: "bar:save", site: "https://a.example", place: PLACE }, {})).toEqual({ ok: false, error: "asked from outside a tab" });
+    expect(await send({ type: "bar:save", site: "https://a.example", place: SPOTS }, {})).toEqual({ ok: false, error: "asked from outside a tab" });
     expect(kept).toEqual({});
   });
 
@@ -74,8 +74,8 @@ describe("the content script asks for it", () => {
   const answering = (sendMessage: () => Promise<unknown>) => vi.stubGlobal("chrome", { runtime: { sendMessage } });
 
   it("gives back a kept place", async () => {
-    answering(async () => ({ ok: true, place: PLACE }));
-    expect(await loadPlace("https://a.example")).toEqual(PLACE);
+    answering(async () => ({ ok: true, place: SPOTS }));
+    expect(await loadPlace("https://a.example")).toEqual(SPOTS);
     expect(console.warn).not.toHaveBeenCalled();
   });
 
@@ -85,12 +85,19 @@ describe("the content script asks for it", () => {
     expect(console.warn).toHaveBeenCalledWith("Pointer: bar:load refused:", "the bar's kept place is unreadable");
   });
 
+  it("hands the worker the spots only: the way is kept for every site, not per site (choices.ts)", async () => {
+    const sendMessage = vi.fn(async () => ({ ok: true, place: null }));
+    vi.stubGlobal("chrome", { runtime: { sendMessage } });
+    savePlace("https://a.example", { dir: "column", ...SPOTS });
+    expect(sendMessage).toHaveBeenCalledWith({ type: "bar:save", site: "https://a.example", place: SPOTS });
+  });
+
   it("says a save the worker refused, or never answered", async () => {
     answering(async () => ({ ok: false, error: "asked from outside a tab" }));
-    savePlace("https://a.example", PLACE);
+    savePlace("https://a.example", { dir: "row", ...SPOTS });
     await vi.waitFor(() => expect(console.warn).toHaveBeenCalledWith("Pointer: bar:save refused:", "asked from outside a tab"));
     answering(async () => undefined);
-    savePlace("https://a.example", PLACE);
+    savePlace("https://a.example", { dir: "row", ...SPOTS });
     await vi.waitFor(() => expect(console.warn).toHaveBeenCalledWith("Pointer: bar:save refused:", "no answer"));
   });
 
