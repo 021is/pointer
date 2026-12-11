@@ -40,6 +40,6 @@ describe("the instruction, once per copy", () => {
     expect(count(beside, "Task:")).toBe(0);
     expect(count(beside, "UI/UX expert")).toBe(0);
     expect(beside).toMatch(/^Pointer · /);
-    expect(beside).toContain("[1] idea? StepRow");
+    expect(beside).toContain('[1] idea? "thought 1"\n   find: component StepRow');
   });
 });

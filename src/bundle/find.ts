@@ -1,0 +1,70 @@
+// The find line: for each mark, every way the page offers to find it in the code, surest first,
+// on one line. The file and line of the app's own component (never a library primitive such as a
+// button, badge or icon first: the agent needs the card that renders it), then a test id or an
+// id, the role and accessible name, the words to search for, the part of the page it sits in,
+// and the CSS selector last. Any site, any framework: what a production build does not offer is
+// left out, and the rest still finds it. Pure.
+
+import type { ComponentInfo, ElementInfo, Source } from "./types";
+
+/**
+ * A file that is a library's or a design system's, not a feature's. A bare `ui/` is not enough:
+ * feature folders keep their own components in `feature/x/ui/`; only `components/ui/` (shadcn)
+ * and `packages/ui/` are shared parts.
+ */
+const PRIMITIVE_PATH = /(^|\/)((node_modules|primitives?|design-system|base-components?)|(components|packages)\/ui)\//i;
+/** A component name that says only what kind of thing it is. */
+const PRIMITIVE_NAME =
+  /^(Button|IconButton|Badge|Icon|Svg|Text|Typography|Heading|Box|Stack|[HV]Stack|Flex|Grid|Container|Link|Image|Img|Avatar|Tooltip|Chip|Tag|Label|Input|Pill|Spinner|Separator|Divider|Slot|Primitive\w*|Card|Paper|Surface)$/;
+
+export const isPrimitive = (name: string | undefined, file?: string) => (!!name && PRIMITIVE_NAME.test(name)) || (!!file && PRIMITIVE_PATH.test(file));
+
+const WORDS_MAX = 60;
+
+export function formatSource(s: Source): string {
+  if (s.line === undefined) return s.file;
+  return s.column === undefined ? `${s.file}:${s.line}` : `${s.file}:${s.line}:${s.column}`;
+}
+
+export const fileOnly = (s: Source): string => formatSource({ ...s, file: s.file.split("/").pop() ?? s.file });
+
+const quoted = (s: string) => {
+  const flat = s.replace(/\s+/g, " ").trim();
+  return `"${flat.length <= WORDS_MAX ? flat : `${flat.slice(0, WORDS_MAX - 1)}…`}"`;
+};
+
+/**
+ * Where the code is, the app's own first: "SideCard src/SideCard.tsx:93 › Button button.tsx:70"
+ * when the element is a primitive's and the file that uses it is known; the component's own file
+ * when it is the app's; with no file, the nearest component of the app's by name. Null with none.
+ */
+export function codePart(c: ComponentInfo): string | null {
+  const [own, ...owners] = c.chain;
+  const w = c.where;
+  const app = owners.find((n) => !isPrimitive(n));
+  if (w.kind !== "found") return app || (own && !isPrimitive(own)) ? `component ${own && !isPrimitive(own) ? own : app}` : null;
+  const name = own ?? "its component";
+  if (!isPrimitive(own, w.source.file)) {
+    const used = w.usedAt && !isPrimitive(undefined, w.usedAt.file) ? `, used in ${fileOnly(w.usedAt)}` : "";
+    return `${name} ${formatSource(w.source)}${used}`;
+  }
+  // A primitive: the file that renders it leads, the primitive's own file after.
+  if (w.usedAt && !isPrimitive(undefined, w.usedAt.file)) return `${owners[0] ?? app ?? "its parent"} ${formatSource(w.usedAt)} › ${name} ${fileOnly(w.source)}`;
+  return app ? `in ${app} › ${name} ${fileOnly(w.source)}` : `${name} ${formatSource(w.source)}`;
+}
+
+/** Every way to find the element, surest first; `full` keeps the selector even when a file is known. */
+export function findParts(c: ComponentInfo, el: ElementInfo, full: boolean): string[] {
+  const code = codePart(c);
+  const name = el.name ? quoted(el.name) : "";
+  const role = el.role ? `${el.role}${name ? ` ${name}` : ""}` : "";
+  const text = el.text ? quoted(el.text) : "";
+  const words = text && text !== name ? `words ${text}` : !role && name ? `words ${name}` : "";
+  const sameAsTestId = !!el.testId && el.selector.startsWith("[data-");
+  const css = (!code || full) && !sameAsTestId ? `css ${el.selector}` : "";
+  const parts = [code, el.testId ?? "", el.id ? `id "${el.id}"` : "", role, words, el.container ? `in ${el.container}` : "", css];
+  return parts.filter((p): p is string => !!p);
+}
+
+/** The find line as printed under a mark. */
+export const findLine = (c: ComponentInfo, el: ElementInfo, full = false) => `   find: ${findParts(c, el, full).join(" · ")}`;

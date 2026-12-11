@@ -37,6 +37,13 @@ export type ElementInfo = {
   size: { w: number; h: number };
   /** The key computed styles, already one line (key-styles.ts). */
   style?: string;
+  /** What any page offers to find it by (pick/hooks.ts): `data-testid="join"`, its id when a
+   *  person wrote it, its ARIA role and accessible name, the heading or landmark it sits in. */
+  testId?: string;
+  id?: string;
+  role?: string;
+  name?: string;
+  container?: string;
 };
 
 type PinBaseInfo = {

@@ -43,8 +43,7 @@ describe("buildBundle per output", () => {
     expect(image).toBeNull();
     const body = (await text) ?? "";
     expect(body).toMatch(/^Pointer · /);
-    expect(body).toContain("[1] comment · button");
-    expect(body).toContain("note: bigger");
+    expect(body).toContain('[1] comment: "bigger"\n   find: id "b" · button "Join" · css #b');
   });
 
   it("Picture only: the picture with no strip, and no text at all", async () => {

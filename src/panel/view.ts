@@ -1,7 +1,7 @@
 // The style panel's DOM for one picked element: header, file, class chips, the CSS that reaches
 // it (editable), + add, ⊕ before/after, Reset. It floats over the page and never moves its layout.
 
-import { formatSource } from "../bundle/format";
+import { formatSource } from "../bundle/find";
 import type { ComponentInfo } from "../bundle/types";
 import { shortName, viewRect } from "../pick/describe";
 import { closesOnEscape } from "../shared/escape";

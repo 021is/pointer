@@ -80,17 +80,22 @@ describe("the one-line outputs", () => {
       axis: "x",
       other: { component: comp("ButtonB", "src/Header.tsx", 52), el: el("button.b") },
     };
-    expect(formatStrip(bundle([gap]), false).split("\n").at(-1)).toBe(
-      "[3] gap: 24px between ButtonA (src/Header.tsx:41) and ButtonB (src/Header.tsx:52); note: smaller, ~12px",
-    );
+    expect(formatStrip(bundle([gap]), false).split("\n").slice(-3)).toEqual([
+      '[3] gap 24px: "smaller, ~12px"',
+      "   find: ButtonA src/Header.tsx:41",
+      "   to: ButtonB src/Header.tsx:52",
+    ]);
   });
 
   it("an idea: its thought when there is one, and the ask once, in the task line", () => {
     const idea = (note: string): PinInfo => ({ n: 4, kind: "idea", component: comp("EventCard", "src/EventCard.tsx", 27), el: el("div.card"), changes: [], note });
     const text = formatStrip(bundle([idea("too busy?")]), false).split("\n");
-    expect(text.at(-1)).toBe(`[4] idea? EventCard (src/EventCard.tsx:27) · your thought: "too busy?"`);
+    expect(text.slice(-2)).toEqual(['[4] idea? "too busy?"', "   find: EventCard src/EventCard.tsx:27"]);
     expect(text[1]).toContain(IDEA_ASK);
-    expect(formatStrip(bundle([idea("")]), false).split("\n").at(-1)).toBe("[4] idea? EventCard (src/EventCard.tsx:27)");
+    expect(formatStrip(bundle([idea("")]), false).split("\n").slice(-2)).toEqual([
+      "[4] idea? (no thought written: say what you would change here)",
+      "   find: EventCard src/EventCard.tsx:27",
+    ]);
     expect(IDEA_ASK).toBe(
       "An idea? [n] is a question, not a change: answer it as a UI/UX expert and design critic (what's wrong here and why, then 2–3 fixes, your recommendation first) and build nothing for it until the user picks.",
     );
