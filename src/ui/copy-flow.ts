@@ -3,8 +3,7 @@
 // tab of Pointer's own (nothing touches the clipboard then).
 
 import { buildBundle, copyBundle, estimateCosts } from "../capture/copy";
-import { textTokens } from "../capture/estimate";
-import { imageTokens } from "../shared/geometry";
+import { tokensOf } from "../capture/estimate";
 import type { PreviewReply, PreviewRequest } from "../shared/messages";
 import type { Extension } from "./extension";
 import type { Output } from "../shared/output";
@@ -24,9 +23,6 @@ export type CopyHost = {
 };
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
-
-/** What a copy costs the agent: its picture and its text, each part that is there. */
-const tokensOf = (image: { w: number; h: number } | null, text: string) => (image ? imageTokens(image) : 0) + textTokens(text);
 
 /** "3 marks · ≈140 tok": what the button says after a copy. */
 export function copiedLabel(marks: number, tokens: number): string {

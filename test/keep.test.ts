@@ -70,6 +70,21 @@ describe("save and restore", () => {
     expect(find(t)).toBeNull();
   });
 
+  // The keeper saves 400 ms after every paint (a hover too), and naming an element runs
+  // document-wide queries: 8.4 ms an element on a 4,100-element page in Chromium (2026-12-11).
+  it("an element is named once while its name still finds it first, and again once it does not", () => {
+    document.body.innerHTML = `<ul><li class="row">a</li><li class="row">b</li></ul>`;
+    const second = document.querySelectorAll("li")[1] as Element;
+    const first = target(second).selector;
+    const all = vi.spyOn(document, "querySelectorAll");
+    expect(target(second).selector).toBe(first);
+    expect(all).not.toHaveBeenCalled();
+    second.parentElement?.prepend(Object.assign(document.createElement("li"), { className: "row" }));
+    expect(document.querySelector(first)).not.toBe(second);
+    expect(document.querySelector(target(second).selector)).toBe(second);
+    expect(all).toHaveBeenCalled();
+  });
+
   it("an image still being read waits for the next save", () => {
     const saved = toSaved(marksOn(page()), { ...world, imageSrc: () => null });
     expect(saved.marks.some((m) => m.kind === "image")).toBe(false);
