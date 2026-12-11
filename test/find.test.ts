@@ -76,6 +76,19 @@ describe("what the page offers, read from the DOM", () => {
     expect(roleOf(document.querySelector("a") as Element)).toBeUndefined();
   });
 
+  it("the part a card's own title sits in is the list's heading, never the next card's title", () => {
+    document.body.innerHTML = `<section><h2>This week</h2><div class="grid">
+      <article><div class="body"><h3>Night Market</h3><p>Fri</p></div></article>
+      <article><header><h3>Synth & Strings</h3></header><footer><button>Get tickets</button></footer></article>
+      <article><div class="art"></div><div class="foot"><button>Get tickets</button></div></article>
+    </div></section>`;
+    const [title] = document.querySelectorAll("h3");
+    const [, second, third] = document.querySelectorAll("article");
+    expect(containerOf(title as Element)).toBe('"This week"');
+    expect(containerOf(second?.querySelector("button") as Element)).toBe('"Synth & Strings"');
+    expect(containerOf(third?.querySelector("button") as Element)).toBe('"This week"');
+  });
+
   it("an id a build made up is not offered", () => {
     expect(stableId("join-form")).toBe(true);
     for (const id of [":r1:", "radix-:R2:", "headlessui-menu-3", "a1b2c3d4e5f6a7b8", "row-12345"]) expect(stableId(id)).toBe(false);

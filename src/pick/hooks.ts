@@ -10,6 +10,8 @@ const UP = 3;
 const CONTAINER_UP = 8;
 
 const flat = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+/** The words as shown: a <br> or a block apart is a space, not glued ("Progressive<br>JavaScript"). */
+const shown = (el: Element | null | undefined) => flat(el instanceof HTMLElement ? el.innerText : el?.textContent);
 const clipped = (s: string) => (s.length <= NAME_MAX ? s : `${s.slice(0, NAME_MAX - 1)}…`);
 
 /** A test id on the element or close above it, with the attribute it is in. */
@@ -70,17 +72,37 @@ export function nameOf(el: Element): string | undefined {
   const labelled = by
     ? by
         .split(/\s+/)
-        .map((id) => flat(el.ownerDocument.getElementById(id)?.textContent))
+        .map((id) => shown(el.ownerDocument.getElementById(id)))
         .join(" ")
     : "";
-  const label = el.id && el instanceof HTMLElement && "labels" in el ? flat((el as HTMLInputElement).labels?.[0]?.textContent) : "";
+  const label = el.id && el instanceof HTMLElement && "labels" in el ? shown((el as HTMLInputElement).labels?.[0]) : "";
   const own = flat(el.getAttribute("aria-label")) || flat(labelled) || label || flat(el.getAttribute("alt")) || flat(el.getAttribute("title"));
-  const words = own || flat(el instanceof HTMLElement ? el.innerText : el.textContent) || flat(el.getAttribute("placeholder"));
+  const words = own || shown(el) || flat(el.getAttribute("placeholder"));
   return words ? clipped(words) : undefined;
 }
 
 const HEADING = "h1,h2,h3,h4,h5,h6,[role=heading],legend,caption,figcaption";
 const LANDMARK: Record<string, string> = { dialog: "dialog", nav: "navigation", aside: "sidebar", form: "form", header: "header", footer: "footer" };
+
+/** The child of `top` that holds `node`. */
+const branchOf = (node: Element, top: Element): Element => {
+  let b = node;
+  while (b.parentElement && b.parentElement !== top) b = b.parentElement;
+  return b;
+};
+
+/**
+ * Whether heading `h`, found inside `top`, is the title of the part `el` sits in: it comes before
+ * `el`, is neither `el` nor holds it, and is not the title of a sibling alike to `el`'s own branch
+ * (the next card's title is that card's, not ours).
+ */
+function headsOver(h: Element, el: Element, top: Element): boolean {
+  if (h === el || h.contains(el) || el.contains(h)) return false;
+  if (!(h.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+  const theirs = branchOf(h, top);
+  const ours = branchOf(el, top);
+  return theirs === h || theirs.tagName !== ours.tagName;
+}
 
 /** The heading of the part it sits in ("Upcoming events"), or a named dialog, landmark or region;
  *  the nearest one going up. */
@@ -91,8 +113,8 @@ export function containerOf(el: Element): string | undefined {
     const kind = LANDMARK[node.tagName.toLowerCase()] ?? (role === "dialog" || role === "alertdialog" ? "dialog" : role === "region" ? "region" : null);
     const label = flat(node.getAttribute("aria-label"));
     if (kind && label) return `${kind} "${clipped(label)}"`;
-    const heading = [...node.querySelectorAll(HEADING)].find((h) => !h.contains(el) && !el.contains(h));
-    const words = flat(heading?.textContent);
+    const heading = [...node.querySelectorAll(HEADING)].find((h) => headsOver(h, el, node as Element));
+    const words = shown(heading);
     if (words) return kind ? `${kind} "${clipped(words)}"` : `"${clipped(words)}"`;
     if (kind === "dialog") return "a dialog";
   }
