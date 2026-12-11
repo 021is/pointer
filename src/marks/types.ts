@@ -31,6 +31,9 @@ type PinBase = {
   el: Element;
   /** Page coordinates of the badge; a pick's badge follows its element instead. */
   at: Point;
+  /** Where its element's top-left corner was on the page when `at` was set (null: not laid out
+   *  then): the pin is drawn as far from `at` as the element has moved since (follow.ts). */
+  anchor: Point | null;
   note: string;
 };
 

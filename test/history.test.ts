@@ -9,7 +9,7 @@ import { initialState } from "../src/ui/state";
 import type { ToastAction } from "../src/ui/toast";
 
 const el = {} as Element;
-const pick = (note: string): Pin => ({ kind: "pick", color: "red", el, at: { x: 0, y: 0 }, note });
+const pick = (note: string): Pin => ({ kind: "pick", color: "red", el, at: { x: 0, y: 0 }, anchor: null, note });
 const box = (x: number): Mark => ({ kind: "box", color: "red", rect: { x, y: 0, w: 10, h: 10 } });
 
 /** A panel stand-in: each pick's CSS edit, taken away by park and given back by its restore. */

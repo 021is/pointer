@@ -10,12 +10,15 @@ import { isSavedMark } from "./check";
 /** How an element is found again after a reload: its selector, checked against its tag. */
 export type Target = { selector: string; tag: string; label: string };
 
+/** What every pin keeps; `anchor` is absent in what older versions kept: then it is read anew. */
+type Pinned = { color: Pin["color"]; at: Point; anchor?: Point | null; note: string; target: Target };
+
 export type SavedMark =
   | { kind: "shape"; shape: Shape }
-  | { kind: "pin"; pin: PointKind; color: Pin["color"]; at: Point; note: string; target: Target; edits: ElementEdits | null }
-  | { kind: "gap"; color: Pin["color"]; at: Point; note: string; target: Target; other: Target; line: GapLine }
+  | (Pinned & { kind: "pin"; pin: PointKind; edits: ElementEdits | null })
+  | (Pinned & { kind: "gap"; other: Target; line: GapLine })
   /** An icon by its Lucide name only: its drawing comes from the bundled data when it returns. */
-  | { kind: "icon"; color: Pin["color"]; at: Point; note: string; target: Target; name: string; size: number }
+  | (Pinned & { kind: "icon"; name: string; size: number })
   | { kind: "crop"; target: Target | null; rect: Rect }
   | { kind: "image"; src: string; rect: Rect; opacity: number };
 
@@ -49,13 +52,13 @@ export function toSaved(marks: readonly Mark[], w: SaveWorld): Saved {
       case "pick":
       case "comment":
       case "idea":
-        out.push({ kind: "pin", pin: m.kind, color: m.color, at: m.at, note: m.note, target: w.target(m.el), edits: w.editsOf(m) });
+        out.push({ kind: "pin", pin: m.kind, color: m.color, at: m.at, anchor: m.anchor, note: m.note, target: w.target(m.el), edits: w.editsOf(m) });
         break;
       case "gap":
-        out.push({ kind: "gap", color: m.color, at: m.at, note: m.note, target: w.target(m.el), other: w.target(m.other), line: m.line });
+        out.push({ kind: "gap", color: m.color, at: m.at, anchor: m.anchor, note: m.note, target: w.target(m.el), other: w.target(m.other), line: m.line });
         break;
       case "icon":
-        out.push({ kind: "icon", color: m.color, at: m.at, note: m.note, target: w.target(m.el), name: m.name, size: m.size });
+        out.push({ kind: "icon", color: m.color, at: m.at, anchor: m.anchor, note: m.note, target: w.target(m.el), name: m.name, size: m.size });
         break;
       case "crop":
         out.push({ kind: "crop", target: m.el ? w.target(m.el) : null, rect: m.rect });
@@ -93,7 +96,13 @@ export type RestoreWorld = {
   iconSvg: (name: string) => string | null;
   /** The page itself, for a mark with nothing else under it. */
   page: Element;
+  /** An element's corner on the page now: a pin's anchor when it was not kept, or its element is
+   *  another one now. */
+  corner: (el: Element) => Point | null;
 };
+
+/** A restored pin's anchor: the kept one while it is on its own element, else read anew. */
+const anchorOf = (m: Pinned, found: boolean, el: Element, w: RestoreWorld) => (found && m.anchor !== undefined ? m.anchor : w.corner(el));
 
 export type Restored = {
   marks: Mark[];
@@ -117,12 +126,13 @@ export function fromSaved(saved: Saved, w: RestoreWorld): Restored {
         break;
       case "pin": {
         // A comment or an idea marks a point: when its element is gone, the element now there.
-        const el = w.find(m.target) ?? (m.pin === "pick" ? null : w.at(m.at));
+        const found = w.find(m.target);
+        const el = found ?? (m.pin === "pick" ? null : w.at(m.at));
         if (!el) {
           out.lost.push(`${m.pin} ${m.target.label}`);
           break;
         }
-        const pin: Pin = { kind: m.pin, color: m.color, el, at: m.at, note: m.note };
+        const pin: Pin = { kind: m.pin, color: m.color, el, at: m.at, anchor: anchorOf(m, !!found, el, w), note: m.note };
         out.marks.push(pin);
         if (m.edits) out.replay.push({ pin, edits: m.edits });
         break;
@@ -134,7 +144,7 @@ export function fromSaved(saved: Saved, w: RestoreWorld): Restored {
           out.lost.push(`gap ${m.target.label} – ${m.other.label}`);
           break;
         }
-        out.marks.push({ kind: "gap", color: m.color, el, other, at: m.at, note: m.note, line: m.line });
+        out.marks.push({ kind: "gap", color: m.color, el, other, at: m.at, anchor: anchorOf(m, true, el, w), note: m.note, line: m.line });
         break;
       }
       case "icon": {
@@ -145,8 +155,9 @@ export function fromSaved(saved: Saved, w: RestoreWorld): Restored {
           break;
         }
         // An icon lies on the page whatever is under it: the element now there, else the page.
-        const el = w.find(m.target) ?? w.at({ x: m.at.x + m.size / 2, y: m.at.y + m.size / 2 }) ?? w.page;
-        out.marks.push({ kind: "icon", color: m.color, el, at: m.at, note: m.note, name: m.name, svg, size: m.size });
+        const found = w.find(m.target);
+        const el = found ?? w.at({ x: m.at.x + m.size / 2, y: m.at.y + m.size / 2 }) ?? w.page;
+        out.marks.push({ kind: "icon", color: m.color, el, at: m.at, anchor: anchorOf(m, !!found, el, w), note: m.note, name: m.name, svg, size: m.size });
         break;
       }
       case "crop":

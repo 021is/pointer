@@ -19,6 +19,7 @@ import type { Point, Rect } from "../shared/geometry";
 import { boundsOf, dragRect, inflate } from "../shared/geometry";
 import { DEFAULT_OUTPUT, type Output } from "../shared/output";
 import { shiftLine } from "../draw/gap";
+import { drift, shifted } from "../marks/follow";
 
 export type Tool =
   | "page"
@@ -150,7 +151,10 @@ export function scenePins(marks: readonly Mark[], layout: Layout): ScenePin[] {
 }
 
 function scenePin(pin: Pin, n: number, layout: Layout): ScenePin {
-  const badge = { x: pin.at.x - layout.scroll.x, y: pin.at.y - layout.scroll.y };
+  // Its element may have moved without the window (a chat that scrolls on its own): drawn there.
+  const d = drift(pin, layout);
+  const at = shifted(pin.at, d);
+  const badge = { x: at.x - layout.scroll.x, y: at.y - layout.scroll.y };
   switch (pin.kind) {
     case "pick": {
       const outline = layout.rectOf(pin.el);
@@ -161,7 +165,7 @@ function scenePin(pin: Pin, n: number, layout: Layout): ScenePin {
     case "idea":
       return { n, color: pin.color, badge, look: "idea" };
     case "gap":
-      return { n, color: pin.color, badge, look: "gap", line: shiftLine(pin.line, -layout.scroll.x, -layout.scroll.y) };
+      return { n, color: pin.color, badge, look: "gap", line: shiftLine(pin.line, d.x - layout.scroll.x, d.y - layout.scroll.y) };
     case "icon":
       // The badge sits on the icon's top-right corner, clear of the drawing.
       return { n, color: pin.color, badge: { x: badge.x + pin.size, y: badge.y }, look: "icon", icon: { svg: pin.svg, at: badge, size: pin.size } };

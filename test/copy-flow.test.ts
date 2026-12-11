@@ -28,7 +28,7 @@ function setup(output: Output) {
   document.body.innerHTML = `<button id="b" style="width:80px;height:30px">Join</button>`;
   const el = document.getElementById("b") as Element;
   const state = { ...initialState(), output };
-  state.marks = [{ kind: "comment", color: "red", el, at: { x: 10, y: 10 }, note: "bigger" }];
+  state.marks = [{ kind: "comment", color: "red", el, at: { x: 10, y: 10 }, anchor: null, note: "bigger" }];
   return { state, host: document.createElement("div"), changesOf: () => [] };
 }
 

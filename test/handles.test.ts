@@ -6,7 +6,7 @@ import { chooseOutput, chooseTool, initialState, pictureOnly } from "../src/ui/s
 
 describe("an icon's number drags the icon (it sat on the icon's corner and only opened its note)", () => {
   it("a drag from the number moves the icon and settles it; a click still opens the note", () => {
-    const icon: Pin = { kind: "icon", color: "red", el: {} as Element, at: { x: 100, y: 100 }, note: "", name: "bell", svg: "<path/>", size: 32 };
+    const icon: Pin = { kind: "icon", color: "red", el: {} as Element, at: { x: 100, y: 100 }, anchor: null, note: "", name: "bell", svg: "<path/>", size: 32 };
     const state = { ...initialState(), marks: [icon] as Mark[] };
     const path: Point[] = [];
     const drag = (_e: PointerEvent, move: (p: Point, shift: boolean) => void, end: () => void) => {

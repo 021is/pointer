@@ -21,7 +21,7 @@ describe("a note on a box or an ellipse", () => {
   });
 
   it("is numbered after the pins and reads as one line", () => {
-    const pin: Pin = { kind: "comment", color: "red", el: document.body, at: { x: 0, y: 0 }, note: "x" };
+    const pin: Pin = { kind: "comment", color: "red", el: document.body, at: { x: 0, y: 0 }, anchor: null, note: "x" };
     const marks: Mark[] = [box("make this one card"), pin, box()];
     expect(shapeNotesOf(marks, 1)).toEqual([{ n: 2, kind: "box", note: "make this one card" }]);
     expect(scenePins(marks, layout).map((p) => p.n)).toEqual([1, 2]);
@@ -40,7 +40,7 @@ describe("a note on a box or an ellipse", () => {
 
   it("survives a reload with the shape", () => {
     const saved = toSaved([box("one card")], { target: () => ({ selector: "", tag: "", label: "" }), editsOf: () => null, imageSrc: () => null });
-    const world = { find: () => null, at: () => null, image: () => new Image(), iconSvg: () => null, page: document.body };
+    const world = { find: () => null, at: () => null, image: () => new Image(), iconSvg: () => null, page: document.body, corner: () => null };
     const back = fromSaved(JSON.parse(JSON.stringify(saved)), world);
     expect(back.marks[0]).toMatchObject({ kind: "box", note: "one card" });
   });

@@ -5,7 +5,7 @@
 
 import type { Scene } from "../marks/svg";
 import type { Crop } from "../marks/types";
-import { type Rect, intersect } from "../shared/geometry";
+import { type Point, type Rect, intersect } from "../shared/geometry";
 import { tabViewport } from "../shared/view";
 import type { Region } from "./layout";
 import { type Laid, screenshot } from "./picture";
@@ -68,6 +68,13 @@ function goTo(stop: Stop, elOf: (label: string) => Element | null): boolean {
   return true;
 }
 
+/** What a frame's cut shows of the scene: a pin only when its number or its element lies in the
+ *  frame, so a mark is never drawn in a frame that does not hold it. */
+export function heldIn(scene: Scene, r: Rect): Scene {
+  const inside = (p: Point) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+  return { ...scene, pins: scene.pins.filter((p) => inside(p.badge) || (p.outline !== undefined && intersect(p.outline, r) !== null)) };
+}
+
 const labelsOf = (stop: Stop) => (stop.kind === "page" ? stop.labels : [stop.label]);
 
 /** The screenshots for the crops (or, with none, the page as it is), every scroll put back after. */
@@ -105,7 +112,7 @@ export async function shoot(host: HTMLElement, crops: readonly Crop[], now: Now)
       for (const label of labelsOf(stop)) {
         const frame = at.frames.find((f) => f.label === label);
         const rect = frame ? intersect(frame.rect, tabViewport()) : null;
-        if (rect) cuts.push({ shot, region: { label, rect }, scene: at.scene, pasted: at.laid });
+        if (rect) cuts.push({ shot, region: { label, rect }, scene: heldIn(at.scene, rect), pasted: at.laid });
         else unseen.push(label);
       }
     }

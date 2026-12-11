@@ -1,7 +1,9 @@
 // Pins and their notes, and drawn text: adding a pick or comment with its bubble, editing a
 // note or a text, removing a pin. A pick of an element already picked opens that pick: no twins.
 
+import { cornerOf } from "../marks/follow";
 import type { Mark, Pin, PointKind } from "../marks/types";
+import { liveLayout } from "../pick/describe";
 import type { Point } from "../shared/geometry";
 import { openBubble } from "./bubble";
 import type { Extension } from "./extension";
@@ -29,7 +31,7 @@ export function notes(host: NotesHost) {
    *  2026-11-18). A note on a pick stays one click away: click its number. An idea's thought is
    *  optional: the idea stays without one, the agent is asked anyway. */
   async function addPin(kind: PointKind, el: Element, at: Point) {
-    const pin: Pin = { kind, color: state.color, el, at, note: "" };
+    const pin: Pin = { kind, color: state.color, el, at, anchor: cornerOf(el, liveLayout()), note: "" };
     update(() => state.marks.push(pin));
     if (kind === "pick") return host.hooks().onPick(pin);
     const idea = kind === "idea";

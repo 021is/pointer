@@ -54,7 +54,7 @@ describe("two pins far apart, with no crop frame", () => {
       [page, { x: 0, y: 0, w: 1440, h: 3000 }],
     ]);
     const layout = { scroll: { x: 0, y: 0 }, rectOf: (e: Element) => boxes.get(e) ?? { x: 0, y: 0, w: 0, h: 0 } };
-    const comment = (el: Element) => ({ kind: "comment" as const, color: "red" as const, el, at: { x: 30, y: 30 }, note: "" });
+    const comment = (el: Element) => ({ kind: "comment" as const, color: "red" as const, el, at: { x: 30, y: 30 }, anchor: null, note: "" });
     const marked = markedBoxes([comment(logo), comment(join), comment(page), comment(gone)], layout);
     expect(marked).toEqual([boxes.get(logo), boxes.get(join)]);
   });
