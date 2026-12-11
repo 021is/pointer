@@ -4,7 +4,7 @@
 
 import type { Costs } from "../capture/estimate";
 import { closeOnOutside } from "../shared/outside";
-import { OUTPUTS, OUTPUT_LABEL, OUTPUT_SHORT, type Output } from "../shared/output";
+import { OUTPUTS, OUTPUT_HINT, OUTPUT_LABEL, OUTPUT_SHORT, type Output } from "../shared/output";
 import { keepOnScreen } from "./on-screen";
 import type { State } from "./state";
 
@@ -46,7 +46,10 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
     row.type = "button";
     row.setAttribute("role", "menuitemradio");
     const cost = el("span", "cost", "…");
-    row.append(el("span", "dot"), el("span", "name", OUTPUT_LABEL[output]), cost);
+    const name = el("span", "name", OUTPUT_LABEL[output]);
+    const hint = OUTPUT_HINT[output];
+    if (hint) name.append(el("span", "hint", hint));
+    row.append(el("span", "dot"), name, cost);
     row.addEventListener("click", () => {
       close();
       parts.copyAs(output);

@@ -129,6 +129,8 @@ export const CSS = `
   height: 34px; padding: 0 10px; border-radius: 8px; cursor: pointer; font: 600 12.5px/1 ui-sans-serif, system-ui, sans-serif; }
 .bar .menu .item:hover { background: rgba(255, 255, 255, 0.07); }
 .bar .menu .name { flex: 1; }
+.bar .menu .item:has(.hint) { height: auto; min-height: 34px; padding: 7px 10px; }
+.bar .menu .hint { display: block; margin-top: 3px; color: #9d95c4; font: 500 11px/1.35 ui-sans-serif, system-ui, sans-serif; white-space: normal; }
 .bar .menu .cost { color: #9d95c4; font: 600 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .bar .menu .dot, .bar .menu .box { width: 14px; height: 14px; flex: none; border: 1.5px solid rgba(255, 255, 255, 0.35); }
 .bar .menu .dot { border-radius: 50%; } .bar .menu .box { border-radius: 4px; }

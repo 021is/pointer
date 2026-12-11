@@ -17,7 +17,7 @@ import {
 } from "../marks/types";
 import type { Point, Rect } from "../shared/geometry";
 import { boundsOf, dragRect, inflate } from "../shared/geometry";
-import type { Output } from "../shared/output";
+import { DEFAULT_OUTPUT, type Output } from "../shared/output";
 import { shiftLine } from "../draw/gap";
 
 export type Tool =
@@ -60,7 +60,7 @@ export function initialState(): State {
     draft: null,
     framing: null,
     hover: null,
-    output: "picture",
+    output: DEFAULT_OUTPUT,
     clearAfterCopy: false,
   };
 }
@@ -242,7 +242,7 @@ export function wantsImage(state: State): boolean {
 }
 
 /** I flips between the picture and the text (the other pictures are chosen in the menu). */
-export const otherOutput = (o: Output): Output => (o === "text" ? "picture" : "text");
+export const otherOutput = (o: Output): Output => (o === "text" ? DEFAULT_OUTPUT : "text");
 
 /** Every tool says whether it only makes sense in a picture: a new tool must choose. */
 const PICTURE_ONLY: Record<Tool, boolean> = {
@@ -269,7 +269,7 @@ export type Mode = { tool: Tool; output: Output };
 
 /** Choosing a tool: one that only works in a picture switches Text back to Picture. */
 export function chooseTool(mode: Mode, tool: Tool): Mode {
-  return { tool, output: pictureOnly(tool) && mode.output === "text" ? "picture" : mode.output };
+  return { tool, output: pictureOnly(tool) && mode.output === "text" ? DEFAULT_OUTPUT : mode.output };
 }
 
 /** An image pasted or added: Move at once, whatever the tool, so the next drag moves it (Edvard,

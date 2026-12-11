@@ -141,14 +141,15 @@ the element.
 
 <p align="center"><img src="store/screenshot-4-copy-menu.png" width="800" alt="The Copy menu: picture and text, text only, picture only, picture with text on it, each with its token cost"></p>
 
-- **Picture + text** (the default): one copy with two parts, a picture of only the parts you
-  marked (their numbers on it, no words) and the full lines as text. Your agent reads your words
-  exactly, and the picture costs as little as it can.
+- **Picture with text on it** (the default): the picture with a compact form of the lines printed
+  in a dark strip under it, plus the full text. Whatever part of the paste a chat keeps, your
+  words get through: Claude's and ChatGPT's web chats each keep only one part of a two-part paste.
+- **Picture + text:** one copy with two parts, a picture of only the parts you marked (their
+  numbers on it, no words) and the full lines as text. Cheapest with a picture, for chats that
+  keep both parts.
 - **Text only:** just the lines, about 30 to 40 tokens a mark. That's about 3× cheaper than a
   picture, when the words say enough.
 - **Picture only:** the picture with no text.
-- **Picture with text on it:** the picture with a compact form of the lines printed in a dark strip
-  under it, plus the full text. For a chat that keeps only the picture of a paste.
 
 Every copy says its `Task:` line once, so any agent knows what the numbers, files and changes
 mean and what to do with them. The picture is cut to your marks at one pixel per CSS pixel (a

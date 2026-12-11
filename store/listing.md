@@ -28,8 +28,8 @@ Turn it on with Alt+P (Control+Shift+P on a Mac) on the page you are building. P
 • Change CSS live in the style panel: font size, colour, spacing, classes; even drop in a
   placeholder where a new element should go. Pointer records what you changed.
 
-Then Copy. Your agent gets one picture of just the parts you marked, with the numbers you placed,
-and beside it, as text, for each number, the component and the source file and line that wrote it
+Then Copy. Your agent gets one picture of just the parts you marked, with the numbers you placed
+and your words printed under them, and beside it, as text, for each number, the component and the source file and line that wrote it
 (from your app's dev build: React, Vue, Svelte), your note, and the CSS you changed, ready to turn
 into code. Or switch to Text and copy only those lines: about three times cheaper when your words
 say enough.

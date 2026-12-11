@@ -54,8 +54,7 @@ describe("buildBundle per output", () => {
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
   });
 
-  it("Picture + text, the default: the picture with no strip, and the full text with the task beside it", async () => {
-    expect(initialState().output).toBe("picture");
+  it("Picture + text: the picture with no strip, and the full text with the task beside it", async () => {
     const { text, image } = buildBundle(setup("picture"));
     await image;
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
@@ -63,7 +62,8 @@ describe("buildBundle per output", () => {
     expect(await text).toContain("Task:");
   });
 
-  it("Picture with text on it: the strip printed under the picture, the text beside it without the task again", async () => {
+  it("Picture with text on it, the default: the strip printed under the picture, the text beside it without the task again", async () => {
+    expect(initialState().output).toBe("printed");
     const { text, image } = buildBundle(setup("printed"));
     await image;
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("Task:");
