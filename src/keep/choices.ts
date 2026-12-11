@@ -5,12 +5,9 @@
 // starts on DEFAULT_OUTPUT, Comment and the bar across. A choice that can't be read or kept leaves
 // the bar working on its default, and the failure is said in the console.
 
-import type { BarPlace } from "../shared/messages";
+import { type BarDir, isBarDir } from "../shared/messages";
 import { DEFAULT_OUTPUT, type Output, isOutput } from "../shared/output";
 import { type Tool, initialState, isTool } from "../ui/state";
-
-type Dir = BarPlace["dir"];
-const isDir = (v: unknown): v is Dir => v === "row" || v === "column";
 
 export type Choice<T extends string> = {
   /** The kept choice, or the default when none is kept or it can't be read. */
@@ -67,9 +64,9 @@ function localChoice<T extends string>(key: string, valid: (v: unknown) => v is 
 export const outputChoice = localChoice("copy:output", isOutput, DEFAULT_OUTPUT, "Copy choice");
 export const toolChoice = localChoice("choice:tool", isTool, initialState().tool, "tool");
 /** Kept when the bar is turned (place-ask.ts); its spots stay per site, in the session. */
-export const dirChoice = localChoice("choice:dir", isDir, "row", "bar's way");
+export const dirChoice = localChoice<BarDir>("choice:dir", isBarDir, "row", "bar's way");
 
-type Chosen = { output: Output; tool: Tool; dir: Dir };
+type Chosen = { output: Output; tool: Tool; dir: BarDir };
 
 /** At the bar's start, all three at once. */
 export function restoreChoices(current: () => Chosen, use: { [K in keyof Chosen]: (v: Chosen[K]) => void }): Promise<unknown> {

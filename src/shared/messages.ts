@@ -54,22 +54,24 @@ export function isKeepRequest(message: unknown): message is KeepRequest {
 
 /** The bar's top-left in the seen part of the page, CSS px (ui/place.ts). */
 export type Spot = { x: number; y: number };
-/** Where the bar sits and which way it runs, kept per site: a spot for the wide bar and one for the
- *  narrow bar (a phone, DevTools' device mode), each null where it docks by its own CSS. */
-export type BarPlace = { dir: "row" | "column"; wide: Spot | null; narrow: Spot | null };
-export type PlaceRequest = { type: "bar:load"; site: string } | { type: "bar:save"; site: string; place: BarPlace };
-export type PlaceReply = { ok: true; place: BarPlace | null } | { ok: false; error: string };
+/** Where the bar sits, kept per site: a spot for the wide bar and one for the narrow bar (a phone,
+ *  DevTools' device mode), each null where it docks by its own CSS. */
+export type BarSpots = { wide: Spot | null; narrow: Spot | null };
+/** Which way the bar runs: kept for every site (keep/choices.ts), never per site. */
+export type BarDir = "row" | "column";
+export const isBarDir = (v: unknown): v is BarDir => v === "row" || v === "column";
+/** The bar's whole place, as ui/place.ts holds it. */
+export type BarPlace = BarSpots & { dir: BarDir };
+export type PlaceRequest = { type: "bar:load"; site: string } | { type: "bar:save"; site: string; place: BarSpots };
+export type PlaceReply = { ok: true; place: BarSpots | null } | { ok: false; error: string };
 
 const isSpot = (v: unknown): v is Spot => {
   const s = v as Partial<Spot> | null;
   return typeof s === "object" && s !== null && Number.isFinite(s.x) && Number.isFinite(s.y);
 };
-export function isBarPlace(v: unknown): v is BarPlace {
-  const p = v as Partial<BarPlace> | null;
-  return (
-    typeof p === "object" && p !== null && (p.dir === "row" || p.dir === "column") &&
-    (p.wide === null || isSpot(p.wide)) && (p.narrow === null || isSpot(p.narrow))
-  );
+export function isBarSpots(v: unknown): v is BarSpots {
+  const p = v as Partial<BarSpots> | null;
+  return typeof p === "object" && p !== null && (p.wide === null || isSpot(p.wide)) && (p.narrow === null || isSpot(p.narrow));
 }
 
 /** A site, the one definition: an origin, or file:// for every local file (a file's own origin is
@@ -81,7 +83,7 @@ const SITE = /^(https?:\/\/[^/?#\s]+|file:\/\/)$/;
 export function isPlaceRequest(message: unknown): message is PlaceRequest {
   const m = message as Partial<{ type: string; site: unknown; place: unknown }> | null;
   if (typeof m?.site !== "string" || !SITE.test(m.site)) return false;
-  return m.type === "bar:load" || (m.type === "bar:save" && isBarPlace(m.place));
+  return m.type === "bar:load" || (m.type === "bar:save" && isBarSpots(m.place));
 }
 
 /** The icon picker opened: inject Lucide's data (dist/lucide.js) into the asking tab. */

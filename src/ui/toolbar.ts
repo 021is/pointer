@@ -25,7 +25,7 @@ import { type Parts, createLayout } from "./layout";
 import { createPlacer } from "./place";
 import { createSheet } from "./sheet";
 import type { StylesLook } from "./styles";
-import type { BarPlace } from "../shared/messages";
+import type { BarDir, BarPlace, BarSpots } from "../shared/messages";
 
 export type BarActions = {
   tool: (t: Tool) => void;
@@ -129,10 +129,10 @@ export type Toolbar = {
   /** Esc's first ways out: an open ▾ menu closed, else a narrow bar's sheet; true when one was open. */
   collapse: () => boolean;
   /** The spots kept for this site, loaded when Pointer opens. */
-  setPlace: (p: BarPlace) => void;
+  setPlace: (p: BarSpots) => void;
   /** Which way the bar runs: kept for every site, set when Pointer opens. */
-  dir: () => BarPlace["dir"];
-  setDir: (dir: BarPlace["dir"]) => void;
+  dir: () => BarDir;
+  setDir: (dir: BarDir) => void;
 };
 
 export function createToolbar(act: BarActions): Toolbar {

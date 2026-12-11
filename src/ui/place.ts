@@ -7,7 +7,7 @@
 // (--bar-x): its menus, tips and sheet open toward the room (place-css.ts).
 
 import type { Rect } from "../shared/geometry";
-import type { BarPlace, Spot } from "../shared/messages";
+import type { BarDir, BarPlace, BarSpots, Spot } from "../shared/messages";
 import { visibleView } from "../shared/view";
 import { NARROW } from "./compact";
 import { icon } from "./icons";
@@ -35,14 +35,14 @@ export type Placer = {
   /** Turns the bar the other way and keeps it. */
   turn: () => void;
   /** The spots loaded for this site; the way stays, it is kept for every site (keep/choices.ts). */
-  set: (p: BarPlace) => void;
+  set: (p: BarSpots) => void;
   /** The way kept for every site, set when Pointer opens. */
-  setDir: (dir: BarPlace["dir"]) => void;
+  setDir: (dir: BarDir) => void;
   /** Sets the bar where its place says, clamped: after a new arrangement, a turn, a resize. */
   apply: () => void;
   /** Applies again only when the seen size changed since the last time (cheap on every render). */
   keepIn: () => void;
-  dir: () => BarPlace["dir"];
+  dir: () => BarDir;
 };
 
 export function createPlacer(bar: HTMLElement, keep: (p: BarPlace) => void): Placer {
@@ -113,7 +113,7 @@ export function createPlacer(bar: HTMLElement, keep: (p: BarPlace) => void): Pla
     grip,
     turn: () => change(turned(place)),
     set(p) {
-      place = { ...p, dir: place.dir };
+      place = { dir: place.dir, wide: p.wide, narrow: p.narrow };
       apply();
     },
     setDir(dir) {
