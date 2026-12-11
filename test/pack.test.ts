@@ -1,7 +1,6 @@
-// The parts packed so the picture has the least empty room (Edvard, 2026-12-11: "any smart
-// algorithm that we could use to show less black or not at all?"): today's column, rows in reading
-// order, or two or three columns, whichever leaves the least, inside Claude's full-size budget,
-// never scaled up. Measured on his two pastes.
+// The parts packed so the picture has the least empty room, which is dark on screen and costs
+// tokens all the same: the column, rows in reading order, or two or three columns, whichever leaves
+// the least, inside Claude's full-size budget, never scaled up. Measured on two real pastes.
 import { describe, expect, it } from "vitest";
 import { BUDGET, GAP, type Packing, type Region, packRegions } from "../src/capture/layout";
 import { FRAME_TAB as TAB } from "../src/marks/svg";
@@ -48,6 +47,21 @@ describe("his second paste: six frames A to F, one of them tall, one tiny", () =
     expect(empty(p)).toBeLessThan(columnEmpty(regions) * 0.8);
     expect(p.placed.map((q) => q.size)).toEqual(regions.map((r) => ({ w: r.rect.w, h: r.rect.h })));
     expect(overlaps(p)).toBe(false);
+  });
+
+  it("with the text printed under it, two columns win: B alone beside A, C, D, E and F in order", () => {
+    const p = packRegions(regions, () => 12);
+    // Column one is as wide as F, its widest; each frame's top is under its letter tab.
+    expect(p.placed.map((q) => [q.region.label, q.left, q.top])).toEqual([
+      ["A", 0, TAB],
+      ["B", 522 + GAP, TAB],
+      ["C", 0, TAB + 85 + GAP + TAB],
+      ["D", 0, 2 * (TAB + GAP) + 85 + 45 + TAB],
+      ["E", 0, 3 * (TAB + GAP) + 85 + 45 + 35 + TAB],
+      ["F", 0, 4 * (TAB + GAP) + 85 + 45 + 35 + 36 + TAB],
+    ]);
+    expect(p.width).toBe(522 + GAP + 425);
+    expect(p.bottom).toBe(TAB + 418);
   });
 
   it("with the text printed under it, still inside what Claude reads at full size", () => {

@@ -56,8 +56,8 @@ dev-build information (React fibers, Vue and Svelte metadata, source maps).
 - **One renderer:** the live overlay and the copied picture both come from `marks/svg.ts`.
 - **Tokens are a cost:** every bundle line earns its place; the picture stays within what Claude
   reads at full size (`capture/layout.ts`), its parts packed with the least empty room (the
-  column, rows, or two or three columns; Edvard, 2026-12-11: "show less black"), never scaled
-  up, and the frames shrink before the text does.
+  column, rows, or two or three columns: empty room costs tokens too), never scaled up, and the
+  frames shrink before the text does.
 - **Images carry no metadata:** PNGs come from a canvas or from `scripts/icons.sh`, checked by
   `scripts/png-chunks.mjs`; never pass a source image through.
 - **Small pieces:** 300 lines a file at most (`npm run lines`), feature folders, pure logic

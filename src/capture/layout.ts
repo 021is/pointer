@@ -1,7 +1,7 @@
 // Where each part of the picture goes: the regions (the crop frames, each captured in view by
 // shots.ts, or the parts around the marks), each frame's letter tab above it, packed so the
-// picture has the least empty room (Edvard, 2026-12-11: "any smart algorithm that we could use to
-// show less black or not at all?"), the text strip (Picture with text on it) at the bottom, all
+// picture has the least empty room: empty room is dark on screen and costs tokens all the same
+// (an image costs by its area). The text strip (Picture with text on it) goes at the bottom, all
 // inside what Claude reads at full size. A part is never scaled up; the letter tabs keep the order
 // readable wherever a frame lands. Pure.
 
@@ -29,7 +29,7 @@ export type Packing = { width: number; height: number; placed: Placed[]; bottom:
 /** A region at a scale: its image and its tab band above, w × h together. */
 type Box = { region: Region; size: Size; tab: number; w: number; h: number };
 /** Where each box's top-left goes (its tab band's top), and the parts' whole size. */
-type Arrangement = { spots: { x: number; y: number }[]; w: number; h: number };
+type Arrangement = { kind: "column" | "rows" | "columns"; spots: { x: number; y: number }[]; w: number; h: number };
 
 function boxesAt(regions: readonly Region[], scale: number): Box[] {
   return regions.map((region) => {
@@ -49,7 +49,7 @@ function column(boxes: readonly Box[]): Arrangement {
     spots.push({ x: 0, y });
     y += b.h + GAP;
   }
-  return { spots, w: Math.max(1, ...boxes.map((b) => b.w)), h: Math.max(0, y - GAP) };
+  return { kind: "column", spots, w: Math.max(1, ...boxes.map((b) => b.w)), h: Math.max(0, y - GAP) };
 }
 
 /** In reading order, left to right, a new row when the next box would pass `width`. */
@@ -70,7 +70,7 @@ function rows(boxes: readonly Box[], width: number): Arrangement {
     row = Math.max(row, b.h);
     w = Math.max(w, x - GAP);
   }
-  return { spots, w, h: y + row };
+  return { kind: "rows", spots, w, h: y + row };
 }
 
 /** `count` columns, each next box (in reading order) into the shortest so far, the leftmost on a
@@ -87,6 +87,7 @@ function columns(boxes: readonly Box[], count: number): Arrangement {
   });
   const lefts = widths.map((_, c) => widths.slice(0, c).reduce((sum, w) => sum + w + GAP, 0));
   return {
+    kind: "columns",
     spots: at.map(({ col, y }) => ({ x: lefts[col] ?? 0, y })),
     w: widths.reduce((sum, w) => sum + w, 0) + GAP * (count - 1),
     h: Math.max(...heights),
@@ -133,11 +134,8 @@ export function packRegions(regions: readonly Region[], linesFor: ((width: numbe
   };
   for (let scale = 1; ; scale *= 0.9) {
     const boxes = boxesAt(regions, scale);
-    let best: Packing | null = null;
+    let best: { packing: Packing; cost: number } | null = null;
     let smallest: Packing | null = null;
-    /** The column, tried first. */
-    let first: Packing | null = null;
-    const cost = (p: Packing) => (p === first ? area(p) * (1 - COLUMN_EDGE) : area(p));
     for (const a of arrangements(boxes)) {
       const width = linesFor ? Math.max(a.w, STRIP.minWidth) : a.w;
       const height = a.h + stripHeight(linesAt(width));
@@ -146,12 +144,12 @@ export function packRegions(regions: readonly Region[], linesFor: ((width: numbe
         return { region: b.region, size: b.size, left: spot.x, top: spot.y + b.tab, tab: b.tab };
       });
       const p = { width, height, placed, bottom: a.h };
-      first ??= p;
+      const cost = a.kind === "column" ? area(p) * (1 - COLUMN_EDGE) : area(p);
       const fits = width <= BUDGET.edge && height <= BUDGET.edge && area(p) <= BUDGET.area;
-      if (fits && (!best || cost(p) < cost(best))) best = p;
+      if (fits && (!best || cost < best.cost)) best = { packing: p, cost };
       if (!smallest || area(p) < area(smallest)) smallest = p;
     }
-    if (best) return best;
+    if (best) return best.packing;
     if (scale < 0.2 && smallest) return smallest;
   }
 }
