@@ -1,7 +1,7 @@
 // The line that tells the agent how to read the marks is said once per copy: never per crop or per
 // pin, in the full form and the compact one alike, and not again beside a picture that prints it.
 import { describe, expect, it } from "vitest";
-import { IDEA_ASK, formatBundle, formatStrip } from "../src/bundle/format";
+import { IDEA_ASK, formatBeside, formatBundle, formatStrip } from "../src/bundle/format";
 import type { Bundle, ComponentInfo, PinInfo } from "../src/bundle/types";
 
 const comp: ComponentInfo = { framework: "react", chain: ["StepRow"], where: { kind: "unknown", why: "no source map" } };
@@ -36,7 +36,7 @@ describe("the instruction, once per copy", () => {
   });
 
   it("beside a picture that prints the task, the text leaves it out", () => {
-    const beside = formatBundle(bundle, { told: true });
+    const beside = formatBeside(bundle);
     expect(count(beside, "Task:")).toBe(0);
     expect(count(beside, "UI/UX expert")).toBe(0);
     expect(beside).toMatch(/^Pointer · /);

@@ -19,4 +19,12 @@ export const OUTPUT_LABEL: Readonly<Record<Output, string>> = {
   printed: "Picture with text on it",
 };
 
+/** Copy's own words beside the Picture|Text switch: only what the switch can't say. */
+export const OUTPUT_SHORT: Readonly<Record<Output, string>> = {
+  picture: "",
+  text: "",
+  image: OUTPUT_LABEL.image,
+  printed: "Text on picture",
+};
+
 export const isOutput = (v: unknown): v is Output => OUTPUTS.includes(v as Output);

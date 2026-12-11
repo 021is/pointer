@@ -4,7 +4,7 @@
 
 import type { Costs } from "../capture/estimate";
 import { closeOnOutside } from "../shared/outside";
-import { OUTPUTS, OUTPUT_LABEL, type Output } from "../shared/output";
+import { OUTPUTS, OUTPUT_LABEL, OUTPUT_SHORT, type Output } from "../shared/output";
 import { keepOnScreen } from "./on-screen";
 import type { State } from "./state";
 
@@ -28,9 +28,6 @@ export type CopyMenu = {
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = "") =>
   Object.assign(document.createElement(tag), { className, textContent: text });
-
-/** The switch beside Copy already says Picture or Text; Copy names only what the switch can't. */
-const SHORT: Record<Output, string> = { picture: "", text: "", image: "· Picture only", printed: "· Text on picture" };
 
 export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
   const wrap = el("span", "copygroup");
@@ -113,7 +110,7 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
     close,
     toggle: () => (menu.hidden ? open() : close()),
     update(s) {
-      mode.textContent = SHORT[s.output];
+      mode.textContent = OUTPUT_SHORT[s.output] && `· ${OUTPUT_SHORT[s.output]}`;
       for (const [o, { row }] of items) row.setAttribute("aria-checked", String(o === s.output));
       clear.setAttribute("aria-checked", String(s.clearAfterCopy));
     },

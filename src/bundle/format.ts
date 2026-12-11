@@ -234,7 +234,7 @@ export function task(b: Bundle, onPicture: boolean): string | null {
 /**
  * The compact form: what an agent needs to act (where, what changed, what the user said),
  * nothing it can read in the file itself. Printed under the picture, or copied alone as the
- * bar's "Text" output. The full form (formatBundle) keeps every detail.
+ * bar's "Text" output. The full form (formatBundle, formatBeside) keeps every detail.
  */
 export function formatStrip(b: Bundle, onPicture: boolean): string {
   const lines = [headLine(b)];
@@ -253,13 +253,15 @@ export function formatStrip(b: Bundle, onPicture: boolean): string {
 /** "[5] box: make this one card": a note typed on a box or an ellipse, one line. */
 export const shapeNoteLine = (s: ShapeNote) => `[${s.n}] ${s.kind}: ${s.note.replace(/\s*\n\s*/g, "; ")}`;
 
-/**
- * The full form. `told`: the picture beside it already prints the task (Picture with text on
- * it), so the task is said once per copy, on the picture.
- */
-export function formatBundle(b: Bundle, { told } = { told: false }): string {
+/** The full form, with the task. */
+export const formatBundle = (b: Bundle): string => fullForm(b, task(b, b.image !== null));
+
+/** The full form beside a picture that already prints the task (Picture with text on it): the
+ *  task is said once per copy, on the picture. */
+export const formatBeside = (b: Bundle): string => fullForm(b, null);
+
+function fullForm(b: Bundle, how: string | null): string {
   const lines = [headLine(b)];
-  const how = told ? null : task(b, b.image !== null);
   if (how) lines.push(how);
   if (b.image) {
     lines.push(
