@@ -44,6 +44,8 @@ export type ElementInfo = {
   role?: string;
   name?: string;
   container?: string;
+  /** Which one of several alike rows or cards (pick/which.ts): `2nd of 3 in "Upcoming events"`. */
+  which?: string;
 };
 
 type PinBaseInfo = {

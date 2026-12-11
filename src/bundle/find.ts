@@ -62,7 +62,9 @@ export function findParts(c: ComponentInfo, el: ElementInfo, full: boolean): str
   const words = text && text !== name ? `words ${text}` : !role && name ? `words ${name}` : "";
   const sameAsTestId = !!el.testId && el.selector.startsWith("[data-");
   const css = (!code || full) && !sameAsTestId ? `css ${el.selector}` : "";
-  const parts = [code, el.testId ?? "", el.id ? `id "${el.id}"` : "", role, words, el.container ? `in ${el.container}` : "", css];
+  // "2nd of 3 in "X"" already names the part it sits in when that is the list's own title.
+  const within = el.container && !el.which?.endsWith(`in ${el.container}`) ? `in ${el.container}` : "";
+  const parts = [code, el.testId ?? "", el.id ? `id "${el.id}"` : "", role, words, within, el.which ?? "", css];
   return parts.filter((p): p is string => !!p);
 }
 
