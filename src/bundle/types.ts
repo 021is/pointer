@@ -46,6 +46,8 @@ export type ElementInfo = {
   container?: string;
   /** Which one of several alike rows or cards (pick/which.ts): `2nd of 3 in "Upcoming events"`. */
   which?: string;
+  /** Its own state in words (pick/page-state.ts): "disabled", "selected, open". */
+  state?: string;
 };
 
 type PinBaseInfo = {
@@ -96,6 +98,8 @@ export type Bundle = {
   drawings: DrawingSummary;
   /** The picture's size in pixels, or null when the bundle is text only. */
   image: { w: number; h: number } | null;
+  /** The page's state when copied (pick/page-state.ts): its theme, a dialog or menu left open. */
+  page?: string[];
 };
 
 export type ShapeNote = { n: number; kind: "box" | "ellipse"; note: string };

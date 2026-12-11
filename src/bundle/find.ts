@@ -57,7 +57,8 @@ export function codePart(c: ComponentInfo): string | null {
 export function findParts(c: ComponentInfo, el: ElementInfo, full: boolean): string[] {
   const code = codePart(c);
   const name = el.name ? quoted(el.name) : "";
-  const role = el.role ? `${el.role}${name ? ` ${name}` : ""}` : "";
+  const state = el.state ? ` (${el.state})` : "";
+  const role = el.role ? `${el.role}${name ? ` ${name}` : ""}${state}` : state.trim();
   const text = el.text ? quoted(el.text) : "";
   const words = text && text !== name ? `words ${text}` : !role && name ? `words ${name}` : "";
   const sameAsTestId = !!el.testId && el.selector.startsWith("[data-");

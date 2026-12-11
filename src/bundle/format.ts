@@ -172,7 +172,7 @@ export function formatCrop(c: CropInfo): string {
 function headLine(b: Bundle): string {
   const components = [...b.pins.map((p) => p.component), ...b.crops.flatMap((c) => (c.component ? [c.component] : []))];
   const frameworks = [...new Set(components.map((c) => c.framework))].filter((f) => f !== "none");
-  return [`Pointer · ${b.url} · viewport ${b.viewport.w}×${b.viewport.h}`, ...frameworks].join(" · ");
+  return [`Pointer · ${b.url} · viewport ${b.viewport.w}×${b.viewport.h}`, ...(b.page ?? []), ...frameworks].join(" · ");
 }
 
 

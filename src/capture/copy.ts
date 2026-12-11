@@ -8,6 +8,7 @@ import type { Bundle, ComponentInfo, CropInfo, CropShown, PinInfo } from "../bun
 import type { Frame } from "../marks/svg";
 import { type Crop, type Pin, cropLabel } from "../marks/types";
 import { describeElement, liveLayout } from "../pick/describe";
+import { pageState } from "../pick/page-state";
 import { type Rect, type Size, cropsFor } from "../shared/geometry";
 import { tabViewport } from "../shared/view";
 import { componentOf } from "../source/client";
@@ -111,7 +112,8 @@ async function dataNow(ctx: CopyContext, shots: Promise<Shots> | null) {
   const drawings = summarize(ctx.state.marks);
   const shapeNotes = shapeNotesOf(ctx.state.marks, pins.length);
   const { w, h } = tabViewport();
-  return (image: CopyResult["image"]): Bundle => ({ url: safeUrl(location.href), viewport: { w, h }, crops, pins, shapeNotes, drawings, image });
+  const page = pageState();
+  return (image: CopyResult["image"]): Bundle => ({ url: safeUrl(location.href), viewport: { w, h }, page, crops, pins, shapeNotes, drawings, image });
 }
 
 /** What each output would cost now, for Copy's menu: every crop counts, as the shots will take it. */
