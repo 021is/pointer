@@ -26,6 +26,9 @@ export const RECORDED: Readonly<Record<string, number>> = {
   Clear: 40,
   Image: 40,
   Styles: 40,
+  // Not in that run (Turn was in the sheet's head then); a row cell like the others, checked in
+  // Chromium at 390 on 2026-12-11.
+  Turn: 40,
 };
 
 /** A part's name in the row (data-name), for the tests that speak in parts. */

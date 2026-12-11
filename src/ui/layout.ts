@@ -51,10 +51,11 @@ export function createLayout(bar: HTMLElement, p: Parts, frame: Frame): Layout {
       bar.replaceChildren(frame.grip, frame.turn, using, marking, drawing, p.colors, upload, edit, p.output, p.copy, frame.exit, frame.toggle);
     },
     narrow(row) {
-      // Turn waits in the sheet's head with Exit: the row keeps its room for the tools.
-      frame.sheet.arrange(p, (part) => !row.has(part), frame.turn, frame.exit);
+      // Turn stays on the bar beside the grip, never behind More, so a column can always be turned
+      // back (Edvard, 2026-12-11); Exit waits in the sheet's head.
+      frame.sheet.arrange(p, (part) => !row.has(part), frame.exit);
       for (const [main, caret] of SPLITS) if (row.has(caret)) home(p[main], p[caret]);
-      bar.replaceChildren(frame.grip, ...ROW.filter((part) => row.has(part)).map((part) => p[part]), frame.toggle, frame.sheet.el);
+      bar.replaceChildren(frame.grip, frame.turn, ...ROW.filter((part) => row.has(part)).map((part) => p[part]), frame.toggle, frame.sheet.el);
     },
     sizes(column) {
       // Read now, while every candidate is in the row: each part the row may hold, a split
@@ -69,7 +70,7 @@ export function createLayout(bar: HTMLElement, p: Parts, frame: Frame): Layout {
         if (w === undefined) throw new Error(`the narrow row has no length for ${part}: it is not a row part`);
         return w;
       };
-      return { of, more: lengthOf(frame.toggle, column), grip: lengthOf(frame.grip, column) };
+      return { of, more: lengthOf(frame.toggle, column), grip: lengthOf(frame.grip, column), turn: lengthOf(frame.turn, column) };
     },
   };
 }

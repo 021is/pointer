@@ -84,9 +84,9 @@ describe("the colours on the bar", () => {
     expect(tb.el.dataset.dir).toBe("column");
     tb.update({ ...initialState(), tool: "comment" }, NO_PICK);
     expect(tb.el.querySelector(":scope > .colors")).not.toBeNull();
-    // The compact bar's frame: its sheet beside it, Turn in the sheet's head, not in the column.
+    // The compact bar's frame: its sheet beside it, Turn in the column itself, to turn it back.
     expect(tb.el.querySelector(":scope > .sheet")).not.toBeNull();
-    expect(tb.el.querySelector(".sheet-head button.turn")).not.toBeNull();
+    expect(tb.el.querySelector(":scope > button.turn")).not.toBeNull();
     expect(inRow(tb)).toContain("Copy");
   });
 });
