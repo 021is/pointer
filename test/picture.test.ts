@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 // The picture from several screenshots (crops captured at different scrolls, capture/shots.ts):
-// each cut is drawn from its own screenshot, its part brought from device to CSS pixels, stacked
-// in order with its letter tab band above it, and its own marks drawn over it. The canvas records
+// each cut is drawn from its own screenshot, its part brought from device to CSS pixels, where the
+// packing puts it (capture/layout.ts) with its letter tab band above it, and its own marks drawn
+// over it. The canvas records
 // what is drawn; the images decode at once.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { stackRegions } from "../src/capture/layout";
+import { GAP, packRegions } from "../src/capture/layout";
 import { picture } from "../src/capture/picture";
 import type { Cut } from "../src/capture/shots";
 import type { Scene } from "../src/marks/svg";
@@ -59,21 +60,22 @@ function shot(name: string): HTMLImageElement {
 }
 
 describe("picture from several screenshots", () => {
-  it("draws each cut from its own screenshot at CSS-pixel size, stacked in order under its tab, its marks over it", async () => {
+  it("draws each cut from its own screenshot at CSS-pixel size, where the packing puts it under its tab, its marks over it", async () => {
     const a: Cut = { shot: shot("first stop"), region: { label: "A", rect: { x: 10, y: 20, w: 100, h: 50 } }, scene, pasted: [] };
     const b: Cut = { shot: shot("second stop"), region: { label: "B", rect: { x: 0, y: 300, w: 200, h: 100 } }, scene, pasted: [] };
     const { size } = await picture([a, b], null);
 
-    const stack = stackRegions([a.region, b.region], null);
-    expect(size).toEqual({ w: stack.width, h: stack.height });
-    const [pa, pb] = stack.placed;
+    const packed = packRegions([a.region, b.region], null);
+    expect(size).toEqual({ w: packed.width, h: packed.height });
+    const [pa, pb] = packed.placed;
     if (!pa || !pb) throw new Error("two regions placed");
     // Per cut: its screenshot's part, then its marks (an SVG image) over it, tab band included.
     expect(draws).toHaveLength(4);
-    expect(draws[0]).toEqual({ img: a.shot, args: [20, 40, 200, 100, 0, pa.top, 100, 50] });
-    expect(draws[1]?.args).toEqual([0, pa.top - pa.tab, 100, 50 + pa.tab]);
-    expect(draws[2]).toEqual({ img: b.shot, args: [0, 600, 400, 200, 0, pb.top, 200, 100] });
-    expect(draws[3]?.args).toEqual([0, pb.top - pb.tab, 200, 100 + pb.tab]);
-    expect(pb.top).toBeGreaterThan(pa.top + 50);
+    expect(draws[0]).toEqual({ img: a.shot, args: [20, 40, 200, 100, pa.left, pa.top, 100, 50] });
+    expect(draws[1]?.args).toEqual([pa.left, pa.top - pa.tab, 100, 50 + pa.tab]);
+    expect(draws[2]).toEqual({ img: b.shot, args: [0, 600, 400, 200, pb.left, pb.top, 200, 100] });
+    expect(draws[3]?.args).toEqual([pb.left, pb.top - pb.tab, 200, 100 + pb.tab]);
+    // These two pack side by side: B is drawn right of A, not under it.
+    expect([pa.left, pb.left]).toEqual([0, 100 + GAP]);
   });
 });

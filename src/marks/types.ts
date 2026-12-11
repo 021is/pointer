@@ -43,7 +43,7 @@ export type Pin =
 
 /**
  * A frame for the picture: a component (its box, followed live) or a dragged rectangle (page
- * coordinates). With frames, the picture is exactly the frames, stacked, labelled A, B, C.
+ * coordinates). With frames, the picture is exactly the frames, packed (capture/layout.ts), labelled A, B, C.
  */
 export type Crop = { kind: "crop"; el: Element | null; rect: Rect };
 

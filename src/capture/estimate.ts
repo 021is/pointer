@@ -5,7 +5,7 @@
 
 import { type Size, imageTokens } from "../shared/geometry";
 import type { Output } from "../shared/output";
-import { type Region, stackRegions } from "./layout";
+import { type Region, packRegions } from "./layout";
 import { STRIP, wrapLines } from "./strip";
 
 /** The strip's monospace width per character at 14 px. */
@@ -18,11 +18,11 @@ export const textTokens = (text: string) => Math.ceil(text.length / 3.3);
 /** What a copy costs the agent: its picture and its text, each part that is there. */
 export const tokensOf = (image: Size | null, text: string) => (image ? imageTokens(image) : 0) + textTokens(text);
 
-/** A picture's size: the regions stacked, with the strip text under them when given. */
+/** A picture's size: the regions packed, with the strip text under them when given. */
 export function pictureSize(regions: readonly Region[], strip: string | null): Size {
   const lines = (width: number) => (strip ? wrapLines(strip, Math.floor((width - 2 * STRIP.pad) / CHAR_PX)).length : 0);
-  const stack = stackRegions(regions, strip === null ? null : lines);
-  return { w: stack.width, h: stack.height };
+  const packed = packRegions(regions, strip === null ? null : lines);
+  return { w: packed.width, h: packed.height };
 }
 
 /** The bundle's texts: the full form and the full form beside a picture that prints the task,

@@ -75,7 +75,7 @@ describe("buildBundle per output", () => {
 
 describe("Copy's menu prices what the copy gives", () => {
   it.each(["picture", "printed", "text", "image"] as const)("%s: the menu's cost is the copied picture and text", async (output) => {
-    // The picture's real size: its cuts stacked, as picture() stacks them.
+    // The picture's real size: its cuts packed, as picture() packs them.
     if (output !== "text")
       vi.mocked(picture).mockImplementationOnce(async (cuts, strip) => ({
       blob: new Blob(["png"], { type: "image/png" }),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatBundle, formatCrop } from "../src/bundle/format";
 import { cropInfos, shownIn } from "../src/capture/copy";
-import { BUDGET, GAP, stackRegions } from "../src/capture/layout";
+import { BUDGET, GAP, packRegions } from "../src/capture/layout";
 import { STRIP, stripHeight } from "../src/capture/strip";
 import { FRAME_TAB as TAB } from "../src/marks/svg";
 import { type Crop, cropLabel } from "../src/marks/types";
@@ -34,9 +34,9 @@ describe("sceneFrames", () => {
   });
 });
 
-describe("stackRegions: several frames in one picture", () => {
-  it("stacks frames with a letter tab above each and a gap between", () => {
-    const stack = stackRegions(
+describe("packRegions: several frames in one picture", () => {
+  it("stacks frames that pack no tighter side by side, a letter tab above each and a gap between", () => {
+    const stack = packRegions(
       [
         { label: "A", rect: { x: 0, y: 0, w: 300, h: 100 } },
         { label: "B", rect: { x: 0, y: 0, w: 500, h: 50 } },
@@ -49,7 +49,7 @@ describe("stackRegions: several frames in one picture", () => {
   });
 
   it("the auto crop has no tab, and a strip makes the picture at least its minimum width", () => {
-    const stack = stackRegions([{ label: null, rect: { x: 0, y: 0, w: 300, h: 100 } }], () => 3);
+    const stack = packRegions([{ label: null, rect: { x: 0, y: 0, w: 300, h: 100 } }], () => 3);
     expect(stack.placed[0]?.top).toBe(0);
     expect(stack.width).toBe(STRIP.minWidth);
     expect(stack.height).toBe(100 + stripHeight(3));
@@ -58,7 +58,7 @@ describe("stackRegions: several frames in one picture", () => {
   it("shrinks the frames, never the text, until Claude reads it at full size", () => {
     // Edvard's paste: three tall frames + a long strip came out 720×3572, which Claude scales down.
     const tall = (label: string, h: number) => ({ label, rect: { x: 0, y: 0, w: 428, h } });
-    const stack = stackRegions([tall("A", 772), tall("B", 40), tall("C", 712)], () => 30);
+    const stack = packRegions([tall("A", 772), tall("B", 40), tall("C", 712)], () => 30);
     expect(stack.height - stack.bottom).toBe(stripHeight(30));
     expect(stack.height).toBeLessThanOrEqual(BUDGET.edge);
     expect(stack.width * stack.height).toBeLessThanOrEqual(BUDGET.area);
@@ -66,7 +66,7 @@ describe("stackRegions: several frames in one picture", () => {
   });
 
   it("leaves a picture that already fits at full size", () => {
-    const stack = stackRegions([{ label: null, rect: { x: 0, y: 0, w: 600, h: 400 } }], () => 10);
+    const stack = packRegions([{ label: null, rect: { x: 0, y: 0, w: 600, h: 400 } }], () => 10);
     expect(stack.placed[0]?.size).toEqual({ w: 600, h: 400 });
   });
 });
