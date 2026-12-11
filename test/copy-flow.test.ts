@@ -3,6 +3,7 @@
 // Undo, the preview's payload and its failure, and a crop larger than the screen said plainly.
 // The screenshot and the probe are stubbed.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Output } from "../src/shared/output";
 
 vi.mock("../src/capture/picture", () => ({
   screenshot: vi.fn(async () => ({ naturalWidth: 100, naturalHeight: 100 })),
@@ -15,13 +16,13 @@ vi.mock("../src/source/client", () => ({
   componentOf: vi.fn(async () => ({ framework: "none", chain: [], where: { kind: "silent" } })),
 }));
 
-const { buildBundle } = await import("../src/capture/copy");
+const { buildBundle, copyBundle } = await import("../src/capture/copy");
 const { picture } = await import("../src/capture/picture");
 const { copyFlow } = await import("../src/ui/copy-flow");
 const { createHistory } = await import("../src/ui/history");
 const { initialState } = await import("../src/ui/state");
 
-function setup(output: "picture" | "text" | "image") {
+function setup(output: Output) {
   document.body.innerHTML = `<button id="b" style="width:80px;height:30px">Join</button>`;
   const el = document.getElementById("b") as Element;
   const state = { ...initialState(), output };
@@ -51,11 +52,42 @@ describe("buildBundle per output", () => {
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
   });
 
-  it("Picture + text: a strip under the picture and the full text beside it", async () => {
+  it("Picture + text, the default: the picture with no strip, and the full text with the task beside it", async () => {
+    expect(initialState().output).toBe("picture");
     const { text, image } = buildBundle(setup("picture"));
     await image;
+    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
+    expect(await text).toContain("image: 10×10");
+    expect(await text).toContain("Task:");
+  });
+
+  it("Picture with text on it: the strip printed under the picture, the text beside it without the task again", async () => {
+    const { text, image } = buildBundle(setup("printed"));
+    await image;
+    expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("Task:");
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("[1] comment");
     expect(await text).toContain("image: 10×10");
+    expect(await text).not.toContain("Task:");
+  });
+});
+
+describe("copyBundle: what lands on the clipboard per output", () => {
+  async function typesOf(output: Output): Promise<string[]> {
+    const items: { parts: Record<string, Promise<Blob>> }[] = [];
+    vi.stubGlobal("navigator", { clipboard: { write: vi.fn(async (list: typeof items) => items.push(...list)) } });
+    vi.stubGlobal("ClipboardItem", class { constructor(public parts: Record<string, Promise<Blob>>) {} });
+    await copyBundle(setup(output));
+    expect(items).toHaveLength(1);
+    return Object.keys(items[0]?.parts ?? {}).sort();
+  }
+
+  it.each([
+    ["picture", ["image/png", "text/plain"]],
+    ["printed", ["image/png", "text/plain"]],
+    ["text", ["text/plain"]],
+    ["image", ["image/png"]],
+  ] as const)("%s: one item holding %j", async (output, types) => {
+    expect(await typesOf(output)).toEqual(types);
   });
 });
 
@@ -120,7 +152,10 @@ describe("copyFlow", () => {
     };
     vi.stubGlobal("chrome", { runtime: { sendMessage } });
     await flow(ctx).preview();
-    expect(sent[0]).toMatchObject({ type: "preview", text: expect.stringContaining("[1] comment"), tokens: 1, output: "picture" });
+    expect(sent[0]).toMatchObject({ type: "preview", text: expect.stringContaining("[1] comment"), output: "picture" });
+    // Both parts count: the 10×10 picture's one token and the text's.
+    const { text, tokens } = sent[0] as { text: string; tokens: number };
+    expect(tokens).toBe(1 + Math.ceil(text.length / 3.3));
     expect((sent[0] as { png: string }).png).toMatch(/^data:image\/png;base64,/);
     expect(said.at(-1)?.message).toBe("The preview did not open: no window");
   });

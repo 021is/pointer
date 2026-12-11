@@ -8,14 +8,20 @@ import type { Layout } from "../ui/state";
 
 const PLAIN_CLASS = /^-?[a-zA-Z_][\w-]*$/;
 const MAX_DEPTH = 5;
+/** The longest element name the test pages may give (test/short-names.test.ts pins it). */
+export const NAME_MAX = 60;
+/** How many of an element's classes are tried, one at a time, to tell it apart. */
+const CLASSES_TRIED = 4;
 
-const isUnique = (selector: string) => {
+/** How many elements a selector finds. */
+const count = (selector: string) => {
   try {
-    return document.querySelectorAll(selector).length === 1;
+    return document.querySelectorAll(selector).length;
   } catch {
-    return false; // a selector the browser can't parse finds nothing, so it isn't unique
+    return 0; // a selector the browser can't parse finds nothing, so it names nothing
   }
 };
+const isUnique = (selector: string) => count(selector) === 1;
 
 function part(el: Element): string {
   let s = el.tagName.toLowerCase();
@@ -29,7 +35,47 @@ function part(el: Element): string {
   return s;
 }
 
-/** The shortest selector, up to five levels, that finds this element and only it. */
+/** The ways to name one element on its own: its id, its tag, its tag with one of its classes,
+ *  each with its place among its siblings of that tag when it has any. */
+function variants(el: Element): string[] {
+  const tag = el.tagName.toLowerCase();
+  const classes = [...el.classList].filter((c) => PLAIN_CLASS.test(c)).slice(0, CLASSES_TRIED);
+  const names = [tag, ...classes.map((c) => `${tag}.${CSS.escape(c)}`)];
+  const same = el.parentElement ? [...el.parentElement.children].filter((c) => c.tagName === el.tagName) : [];
+  const at = same.length > 1 ? names.map((n) => `${n}:nth-of-type(${same.indexOf(el) + 1})`) : [];
+  return [...(el.id ? [`#${CSS.escape(el.id)}`] : []), ...names, ...at];
+}
+
+/** Of the selectors, the one finding the fewest elements (at least one), then the shortest. */
+function narrowest(selectors: readonly string[]): { selector: string; found: number } | null {
+  let best: { selector: string; found: number } | null = null;
+  for (const selector of selectors) {
+    const found = count(selector);
+    if (found < 1) continue;
+    if (!best || found < best.found || (found === best.found && selector.length < best.selector.length)) best = { selector, found };
+  }
+  return best;
+}
+
+/**
+ * A short name: the element's narrowest own name, then, going up, only the ancestors that narrow
+ * what it finds, joined as descendants ("li:nth-of-type(4) span.muted"), never every level's
+ * classes. Null when it finds more than this element at the top.
+ */
+function shortSelector(el: Element): string | null {
+  let best = narrowest(variants(el));
+  let node = el.parentElement;
+  // Up to twice the chain's depth: a few queries per level, so a deep page stays quick.
+  for (let level = 0; level < 2 * MAX_DEPTH && best && best.found > 1 && node && node !== document.documentElement; level++, node = node.parentElement) {
+    const tail = best.selector;
+    const up = narrowest(variants(node).map((v) => `${v} ${tail}`));
+    if (up && up.found < best.found) best = up;
+  }
+  return best?.found === 1 ? best.selector : null;
+}
+
+/** The shortest selector that finds this element and only it: a test id, an id, a short name, or
+ *  failing those the chain of up to five levels. */
 export function selectorOf(el: Element): string {
   // Every selector returned is the escaped one that was tested: `#a.b` would find nothing.
   const testId = el.getAttribute("data-testid");
@@ -37,6 +83,11 @@ export function selectorOf(el: Element): string {
   if (byTestId && isUnique(byTestId)) return byTestId;
   const byId = el.id ? `#${CSS.escape(el.id)}` : null;
   if (byId && isUnique(byId)) return byId;
+  return shortSelector(el) ?? chainOf(el);
+}
+
+/** The chain of up to five levels, each with its first two classes and its place. */
+function chainOf(el: Element): string {
   const parts: string[] = [];
   for (let node: Element | null = el; node && parts.length < MAX_DEPTH; node = node.parentElement) {
     if (node === document.documentElement) break;

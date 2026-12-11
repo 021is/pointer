@@ -112,18 +112,19 @@ function named(component: ComponentInfo, el: ElementInfo): string {
 }
 
 /**
- * What an idea asks, the same words every time: the rule that answers it keys on "idea?"
- * (021is/code-rules PRINCIPLES § Messages from Pointer; Edvard, 2026-11-19).
+ * What an idea asks, the same words every time, said once in the task line however many ideas
+ * there are; each idea's own line keeps "idea?", which the rule that answers it keys on
+ * (021is/code-rules PRINCIPLES § Messages from Pointer).
  */
 export const IDEA_ASK =
-  "→ as a UI/UX expert and design critic: what's wrong here and why, then 2–3 fixes, your recommendation first; ask before building";
+  "An idea? [n] is a question, not a change: answer it as a UI/UX expert and design critic (what's wrong here and why, then 2–3 fixes, your recommendation first) and build nothing for it until the user picks.";
 
 /** An idea and a gap are one line each, in the full form and the compact one alike. */
 function oneLine(p: PinInfo): string | null {
   const note = p.note.trim();
   switch (p.kind) {
     case "idea":
-      return `[${p.n}] idea? ${named(p.component, p.el)}${note ? ` · your thought: "${note}"` : ""} ${IDEA_ASK}`;
+      return `[${p.n}] idea? ${named(p.component, p.el)}${note ? ` · your thought: "${note}"` : ""}`;
     case "gap":
       return `[${p.n}] gap: ${p.px}px between ${named(p.component, p.el)} and ${named(p.other.component, p.other.el)}${note ? `; note: ${note}` : ""}`;
     case "icon":
@@ -226,7 +227,7 @@ export function task(b: Bundle, onPicture: boolean): string | null {
   const find = components.some((c) => c.where.kind === "found")
     ? "open the file at that line ((in X) = where that component is used)"
     : "find the element in the code by its quoted text, selector and class";
-  const ideas = b.pins.some((p) => p.kind === "idea") ? " An idea? [n] is a question, not a change: answer it and build nothing for it until the user picks." : "";
+  const ideas = b.pins.some((p) => p.kind === "idea") ? ` ${IDEA_ASK}` : "";
   return `Task: the user marked these elements on this page. For each [n]${numbers}: ${find}, do what its note says, and turn "changed" (the user's live CSS edits) into code. Then answer per [n] what you did.${ideas}`;
 }
 
@@ -252,9 +253,13 @@ export function formatStrip(b: Bundle, onPicture: boolean): string {
 /** "[5] box: make this one card": a note typed on a box or an ellipse, one line. */
 export const shapeNoteLine = (s: ShapeNote) => `[${s.n}] ${s.kind}: ${s.note.replace(/\s*\n\s*/g, "; ")}`;
 
-export function formatBundle(b: Bundle): string {
+/**
+ * The full form. `told`: the picture beside it already prints the task (Picture with text on
+ * it), so the task is said once per copy, on the picture.
+ */
+export function formatBundle(b: Bundle, { told } = { told: false }): string {
   const lines = [headLine(b)];
-  const how = task(b, b.image !== null);
+  const how = told ? null : task(b, b.image !== null);
   if (how) lines.push(how);
   if (b.image) {
     lines.push(

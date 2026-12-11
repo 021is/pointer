@@ -1,12 +1,13 @@
 // Where each part of the picture goes: the regions (the crop frames, each captured in view by
-// shots.ts, or the one auto crop) stacked top to bottom, each frame's letter tab above it, the
-// text strip at the bottom, all inside what Claude reads at full size. Pure.
+// shots.ts, or the parts around the marks) stacked top to bottom, each frame's letter tab above
+// it, the text strip (Picture with text on it) at the bottom, all inside what Claude reads at
+// full size. Pure.
 
 import { FRAME_TAB } from "../marks/svg";
 import { type Rect, type Size, outputSize } from "../shared/geometry";
 import { STRIP, stripHeight } from "./strip";
 
-/** A part of the screen to show: a crop frame (label "A") or the auto crop (no label). */
+/** A part of the screen to show: a crop frame (label "A") or a part around marks (no label). */
 export type Region = { label: string | null; rect: Rect };
 
 /** A region in the picture: its image size, its top, and the height of its tab band above. */

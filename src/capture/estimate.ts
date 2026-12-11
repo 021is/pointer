@@ -1,10 +1,10 @@
 // What each output of Copy will cost, before copying, so the menu can show it (Edvard,
-// 2026-11-18: "when click copy they can select which to copy"). Pure: the regions and the two
-// texts in, tokens out. Pictures are priced as Claude prices them (w×h/750), text at about one
+// 2026-11-18: "when click copy they can select which to copy"). Pure: the regions and the
+// bundle's texts in, tokens out. Pictures are priced as Claude prices them (w×h/750), text at about one
 // token per 3.3 characters (code-like lines, paths).
 
-import type { Output } from "../ui/state";
 import { imageTokens } from "../shared/geometry";
+import type { Output } from "../shared/output";
 import { type Region, stackRegions } from "./layout";
 import { STRIP, wrapLines } from "./strip";
 
@@ -22,11 +22,18 @@ export function pictureSize(regions: readonly Region[], strip: string | null): {
   return { w: stack.width, h: stack.height };
 }
 
-/** The three outputs' costs: the picture with its strip, the compact text, the picture alone. */
-export function costsOf(regions: readonly Region[] | null, strip: string, text: string): Costs {
+/** The bundle's texts: the full form, the full form beside a picture that prints the task, the
+ *  compact form copied alone, and the compact form printed on a picture. */
+export type Texts = { full: string; beside: string; compact: string; strip: string };
+
+/** Each output's cost: every part it puts on the clipboard, the picture and the text alike. */
+export function costsOf(regions: readonly Region[] | null, texts: Texts): Costs {
+  const pictureOf = (strip: string | null) => (regions ? imageTokens(pictureSize(regions, strip)) : 0);
+  const bare = pictureOf(null);
   return {
-    picture: regions ? imageTokens(pictureSize(regions, strip)) : 0,
-    text: textTokens(text),
-    image: regions ? imageTokens(pictureSize(regions, null)) : 0,
+    picture: bare + textTokens(texts.full),
+    text: textTokens(texts.compact),
+    image: bare,
+    printed: pictureOf(texts.strip) + textTokens(texts.beside),
   };
 }

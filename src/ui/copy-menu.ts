@@ -4,8 +4,9 @@
 
 import type { Costs } from "../capture/estimate";
 import { closeOnOutside } from "../shared/outside";
+import { OUTPUTS, OUTPUT_LABEL, type Output } from "../shared/output";
 import { keepOnScreen } from "./on-screen";
-import { OUTPUTS, type Output, type State } from "./state";
+import type { State } from "./state";
 
 export type CopyMenuParts = {
   copy: HTMLButtonElement;
@@ -29,7 +30,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
   Object.assign(document.createElement(tag), { className, textContent: text });
 
 /** The switch beside Copy already says Picture or Text; Copy names only what the switch can't. */
-const SHORT: Record<Output, string> = { picture: "", text: "", image: "· Picture only" };
+const SHORT: Record<Output, string> = { picture: "", text: "", image: "· Picture only", printed: "· Text on picture" };
 
 export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
   const wrap = el("span", "copygroup");
@@ -43,12 +44,12 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
   menu.hidden = true;
   menu.setAttribute("role", "menu");
   const items = new Map<Output, { row: HTMLButtonElement; cost: HTMLElement }>();
-  for (const { output, label } of OUTPUTS) {
+  for (const output of OUTPUTS) {
     const row = el("button", "item");
     row.type = "button";
     row.setAttribute("role", "menuitemradio");
     const cost = el("span", "cost", "…");
-    row.append(el("span", "dot"), el("span", "name", label), cost);
+    row.append(el("span", "dot"), el("span", "name", OUTPUT_LABEL[output]), cost);
     row.addEventListener("click", () => {
       close();
       parts.copyAs(output);

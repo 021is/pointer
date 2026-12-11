@@ -7,7 +7,8 @@ import { textTokens } from "../capture/estimate";
 import { imageTokens } from "../shared/geometry";
 import type { PreviewReply, PreviewRequest } from "../shared/messages";
 import type { Extension } from "./extension";
-import { type Output, type State, isEmpty } from "./state";
+import type { Output } from "../shared/output";
+import { type State, isEmpty } from "./state";
 import type { Toast } from "./toast";
 
 export type CopyHost = {
@@ -24,6 +25,9 @@ export type CopyHost = {
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** What a copy costs the agent: its picture and its text, each part that is there. */
+const tokensOf = (image: { w: number; h: number } | null, text: string) => (image ? imageTokens(image) : 0) + textTokens(text);
+
 /** "3 marks · ≈140 tok": what the button says after a copy. */
 export function copiedLabel(marks: number, tokens: number): string {
   return `Copied · ${marks} ${marks === 1 ? "mark" : "marks"} · ≈${tokens} tok`;
@@ -39,7 +43,7 @@ export function copyFlow(h: CopyHost) {
     const marks = h.state.marks.length;
     copyBundle(ctx()).then(
       ({ text, image, note }) => {
-        h.flash(copiedLabel(marks, image ? imageTokens(image) : textTokens(text)));
+        h.flash(copiedLabel(marks, tokensOf(image, text)));
         // A note (a crop only partly in the picture) is said plainly, with the clear's when both.
         if (h.state.clearAfterCopy) h.clear(note ? `${note} Cleared for the next round.` : "Cleared for the next round.");
         else if (note) h.say(note);
@@ -59,7 +63,7 @@ export function copyFlow(h: CopyHost) {
       const pic = await image;
       const png = pic ? await blobToDataUrl(pic.blob) : null;
       const body = (await text) ?? null;
-      const tokens = pic ? imageTokens(pic.size) : textTokens(body ?? "");
+      const tokens = tokensOf(pic?.size ?? null, body ?? "");
       const ask: PreviewRequest = { type: "preview", png, text: body, tokens, output: h.state.output };
       const answer = (await chrome.runtime.sendMessage(ask)) as PreviewReply | undefined;
       if (!answer) throw new Error("the extension did not answer (reload it in chrome://extensions)");

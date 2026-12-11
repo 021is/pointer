@@ -8,7 +8,7 @@ import type { Bundle, ComponentInfo, CropInfo, CropShown, PinInfo } from "../bun
 import type { Frame } from "../marks/svg";
 import { type Crop, type Pin, cropLabel } from "../marks/types";
 import { describeElement, liveLayout } from "../pick/describe";
-import { cropFor } from "../shared/geometry";
+import { cropsFor } from "../shared/geometry";
 import { tabViewport } from "../shared/view";
 import { componentOf } from "../source/client";
 import { type State, cropsOf, laidOf, pictureBoxes, pictureScene, pinsOf, sceneFrames, shapeNotesOf, summarize, wantsImage } from "../ui/state";
@@ -83,8 +83,8 @@ function nowOf(ctx: CopyContext): Now {
     const viewport = tabViewport();
     const scene = pictureScene(ctx.state, layout);
     const laid = laidOf(ctx.state.marks, layout);
-    const boxes = [...pictureBoxes(scene), ...laid.map((p) => p.rect)];
-    return { frames: sceneFrames(ctx.state.marks, layout), scene, laid, whole: cropFor(boxes, viewport) ?? viewport };
+    const parts = cropsFor([...pictureBoxes(scene), ...laid.map((p) => p.rect)], viewport);
+    return { frames: sceneFrames(ctx.state.marks, layout), scene, laid, parts: parts.length ? parts : [viewport] };
   };
 }
 
@@ -102,17 +102,19 @@ async function dataNow(ctx: CopyContext, shots: Promise<Shots> | null) {
 
 /** What each output would cost now, for Copy's menu: every crop counts, as the shots will take it. */
 export async function estimateCosts(ctx: CopyContext): Promise<Costs> {
-  const data = await dataNow(ctx, null);
+  const b = (await dataNow(ctx, null))(null);
   const at = nowOf(ctx)();
-  const regions = at.frames.length ? framedSizes(at.frames, tabViewport()) : [{ label: null, rect: at.whole }];
-  return costsOf(regions, formatStrip(data(null), true), formatStrip(data(null), false));
+  const regions = at.frames.length ? framedSizes(at.frames, tabViewport()) : at.parts.map((rect) => ({ label: null, rect }));
+  const texts = { full: formatBundle(b), beside: formatBundle(b, { told: true }), compact: formatStrip(b, false), strip: formatStrip(b, true) };
+  return costsOf(regions, texts);
 }
 
 /**
- * Writes the bundle to the clipboard; resolves with what was copied, rejects with the cause.
- * Picture + text: the Pointer lines are printed under the picture too (chats keep only the image of
- * a text + image paste) and the full text goes beside it. Text only: the compact lines. Picture
- * only: the picture alone, no strip, no text.
+ * Writes the bundle to the clipboard as one item; resolves with what was copied, rejects with the
+ * cause. Picture + text: the picture of the marked parts and the full text beside it. Text only:
+ * the compact lines. Picture only: the picture alone. Picture with text on it: the compact lines
+ * printed under the picture too (for a chat that keeps only the picture of a paste), the full
+ * text beside it without the task the picture already says.
  */
 export async function copyBundle(ctx: CopyContext): Promise<CopyResult> {
   const { text, image } = buildBundle(ctx);
@@ -129,10 +131,11 @@ export function buildBundle(ctx: CopyContext) {
   const output = ctx.state.output;
   const shots = wantsImage(ctx.state) ? shoot(ctx.host, cropsOf(ctx.state.marks), nowOf(ctx)) : null;
   const data = dataNow(ctx, shots);
+  const printed = output === "printed";
   const image = shots
     ? (async () => {
         const [s, d] = await Promise.all([shots, data]);
-        const pic = await picture(s.cuts, output === "image" ? null : formatStrip(d(null), true));
+        const pic = await picture(s.cuts, printed ? formatStrip(d(null), true) : null);
         return { ...pic, note: sweepNote(s) };
       })()
     : null;
@@ -141,7 +144,7 @@ export function buildBundle(ctx: CopyContext) {
       ? null
       : (async () => {
           const [d, pic] = await Promise.all([data, image]);
-          return image ? formatBundle(d(pic?.size ?? null)) : formatStrip(d(null), false);
+          return image ? formatBundle(d(pic?.size ?? null), { told: printed }) : formatStrip(d(null), false);
         })();
   return { text, image };
 }

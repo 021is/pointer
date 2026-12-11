@@ -6,7 +6,7 @@
 // that box. A crop larger than the screen shows its top left part, and the person is told how to
 // get all of it. Pure: the plan.
 
-import type { Point, Rect, Size } from "../shared/geometry";
+import { type Point, type Rect, type Size, around } from "../shared/geometry";
 
 /** A crop as the page lays it out now: its box in page coordinates (the scroll added), whether it
  *  sits in a scrolling box of its own, and whether that box hides part of it now. */
@@ -24,11 +24,6 @@ export type Plan = { stops: Stop[]; larger: string[] };
 
 const within = (r: Rect, at: Point, size: Size) => r.x >= at.x && r.y >= at.y && r.x + r.w <= at.x + size.w && r.y + r.h <= at.y + size.h;
 const clamp = (v: number, max: number) => Math.round(Math.min(Math.max(0, v), Math.max(0, max)));
-const union = (a: Rect, b: Rect): Rect => {
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return { x, y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
-};
 const fits = (r: Rect, size: Size) => r.w <= size.w && r.h <= size.h;
 
 /** Where the window goes for crops that fit together: centred on them; a larger crop, its top left. */
@@ -54,7 +49,7 @@ export function planSweep(frames: readonly PageFrame[], screen: Screen): Plan {
     if (box && group.length) stops.push({ kind: "page", scroll: aim(box, screen), labels: group.map((f) => f.label) });
   };
   for (const f of page) {
-    const grown: Rect = box ? union(box, f.rect) : f.rect;
+    const grown: Rect = box ? around(box, f.rect) : f.rect;
     if (box && !fits(grown, screen.size)) {
       flush();
       group = [f];

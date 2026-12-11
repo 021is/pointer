@@ -4,7 +4,7 @@
 
 import { isSaved } from "../keep/check";
 import type { Saved } from "../keep/saved";
-import type { Output } from "../ui/state";
+import { type Output, isOutput } from "./output";
 
 export type CaptureRequest = { type: "capture" };
 export type CaptureReply = { ok: true; dataUrl: string } | { ok: false; error: string };
@@ -15,7 +15,6 @@ export type PreviewRequest = { type: "preview" } & Preview;
 export type PreviewReply = { ok: true } | { ok: false; error: string };
 export type PreviewAsk = { type: "preview:get" };
 
-const OUTPUTS: readonly Output[] = ["picture", "text", "image"];
 const typeOf = (message: unknown) => (message as { type?: unknown } | null)?.type;
 
 export function isCaptureRequest(message: unknown): message is CaptureRequest {
@@ -30,7 +29,7 @@ export function isPreviewRequest(message: unknown): message is PreviewRequest {
     (m?.png === null || (typeof m?.png === "string" && m.png.startsWith("data:image/png;base64,"))) &&
     (m?.text === null || typeof m?.text === "string") &&
     typeof m?.tokens === "number" &&
-    OUTPUTS.includes(m?.output as Output)
+    isOutput(m?.output)
   );
 }
 
