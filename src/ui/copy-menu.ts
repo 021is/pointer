@@ -6,14 +6,15 @@ import type { Costs } from "../capture/estimate";
 import { closeOnOutside } from "../shared/outside";
 import { OUTPUTS, OUTPUT_HINT, OUTPUT_LABEL, OUTPUT_SHORT, type Output } from "../shared/output";
 import { keepOnScreen } from "./on-screen";
-import type { State } from "./state";
+import { GUIDE_HINT, GUIDE_LABEL } from "../shared/guide";
+import type { CopyOption, State } from "./state";
 
 export type CopyMenuParts = {
   copy: HTMLButtonElement;
   caret: HTMLButtonElement;
   copyAs: (o: Output) => void;
   preview: () => void;
-  clearAfterCopy: (on: boolean) => void;
+  option: (name: CopyOption, on: boolean) => void;
   estimate: () => Promise<Costs>;
 };
 
@@ -57,11 +58,19 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
     items.set(output, { row, cost });
     menu.append(row);
   }
-  const clear = el("button", "item check");
-  clear.type = "button";
-  clear.setAttribute("role", "menuitemcheckbox");
-  clear.append(el("span", "box"), el("span", "name", "Clear after copy"));
-  clear.addEventListener("click", () => parts.clearAfterCopy(clear.getAttribute("aria-checked") !== "true"));
+  /** An on/off row; a click turns it over. */
+  const check = (option: CopyOption, label: string, hint = "") => {
+    const row = el("button", "item check");
+    row.type = "button";
+    row.setAttribute("role", "menuitemcheckbox");
+    const name = el("span", "name", label);
+    if (hint) name.append(el("span", "hint", hint));
+    row.append(el("span", "box"), name);
+    row.addEventListener("click", () => parts.option(option, row.getAttribute("aria-checked") !== "true"));
+    return row;
+  };
+  const clear = check("clearAfterCopy", "Clear after copy");
+  const guide = check("guide", GUIDE_LABEL, GUIDE_HINT);
   const preview = el("button", "item");
   preview.type = "button";
   preview.append(el("span", "dot ghost"), el("span", "name", "Preview in a new tab"));
@@ -71,7 +80,7 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
   });
   const why = el("p", "why");
   why.hidden = true;
-  menu.append(why, el("div", "rule"), clear, preview);
+  menu.append(why, el("div", "rule"), guide, clear, preview);
   menu.addEventListener("pointerdown", (e) => e.stopPropagation());
   wrap.append(copy, caret, menu);
 
@@ -116,6 +125,7 @@ export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
       mode.textContent = OUTPUT_SHORT[s.output] && `· ${OUTPUT_SHORT[s.output]}`;
       for (const [o, { row }] of items) row.setAttribute("aria-checked", String(o === s.output));
       clear.setAttribute("aria-checked", String(s.clearAfterCopy));
+      guide.setAttribute("aria-checked", String(s.guide));
     },
     flash(message) {
       clearTimeout(flashing);

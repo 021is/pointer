@@ -119,7 +119,7 @@ describe("formatStrip: the compact lines under the picture", () => {
   it("keeps who, where, the changes and the note; no selector, style or class when the file is known", () => {
     expect(formatStrip(bundle, false).split("\n")).toEqual([
       "Pointer · https://app.example.com/dance · viewport 1440×788 · react",
-      'Task: each [n] is the user\'s words, then "find:", the ways to its code, surest first (a file:line; A › B: the app\'s A renders B; quoted words: search the code, then translation files). Do what the words say, turn "changed" (live CSS edits) into code, answer per [n] what you did.',
+      "Task: do each [n], check it at this size and theme, answer per [n].",
       '[7] pick: "make it lighter"',
       '   find: IconLine src/feature/dance/list/ui/EventCard.tsx:190, used in EventRows.tsx:32 · words "Nov 13 – 22"',
       "   changed: gap 6px → 8px; font-style normal → italic",

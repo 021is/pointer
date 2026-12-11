@@ -51,8 +51,7 @@ describe("formatBundle", () => {
     expect(formatBundle(bundle)).toBe(
       [
         "Pointer · https://app.example.com/events/42 · viewport 1280×800 · react",
-        'Task: each [n] (its number is on the picture) is the user\'s words, then "find:", the ways to its code, surest first (a file:line; A › B: the app\'s A renders B; quoted words: search the code, then translation files). Do what the words say, turn "changed" (live CSS edits) into code, answer per [n] what you did.',
-        "image: 640×380 (≈325 tokens), numbers on it match [n] below",
+        "Task: do each [n], check it at this size and theme, answer per [n].",
         'drawn: 1 arrow, 2 boxes, text "bigger"',
         '[1] pick: "more air above the name"',
         '   find: ProfileCard src/feature/profile/ProfileCard.tsx:24 · words "Anna Müller · 3 events" · css div.card',
@@ -78,16 +77,17 @@ describe("formatBundle", () => {
     expect(text.split("\n")[1]).not.toContain("picture");
   });
 
-  it("with no files from the page, each mark is found by what it shows, the task says where words live", () => {
+  it("with no files from the page, each mark is found by what it shows, the guide says where words live", () => {
     const plain: PinInfo = { ...comment, component: { framework: "none", chain: [], where: { kind: "silent" } } };
-    const lines = formatBundle({ ...bundle, pins: [plain], image: null }).split("\n");
-    expect(lines[1]).toContain("quoted words: search the code, then translation files");
-    expect(lines[3]).toBe('[2] comment: "full width on mobile"');
-    expect(lines[4]).toBe('   find: words "Join event" · css button.btn');
+    const lines = formatBundle({ ...bundle, pins: [plain], image: null, guide: true }).split("\n");
+    expect(lines[2]).toContain("words to search (then translation files)");
+    const off = formatBundle({ ...bundle, pins: [plain], image: null }).split("\n");
+    expect(off[3]).toBe('[2] comment: "full width on mobile"');
+    expect(off[4]).toBe('   find: words "Join event" · css button.btn');
   });
 
   it("has no Task line when nothing is marked (a plain screenshot)", () => {
-    expect(formatBundle({ ...bundle, pins: [] }).split("\n")[1]).toMatch(/^image:/);
+    expect(formatBundle({ ...bundle, pins: [] }).split("\n")[1]).toMatch(/^drawn:/);
   });
 
   it("names no framework when the page has none and falls back to the tag", () => {

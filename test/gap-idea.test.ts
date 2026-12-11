@@ -97,7 +97,7 @@ describe("the one-line outputs", () => {
       "   find: EventCard src/EventCard.tsx:27",
     ]);
     expect(IDEA_ASK).toBe(
-      "An idea? [n] is a question, not a change: answer it as a UI/UX expert and design critic (what's wrong here and why, then 2–3 fixes, your recommendation first) and build nothing for it until the user picks.",
+      "An idea? is a question: critique it, build nothing until the user picks.",
     );
   });
 });

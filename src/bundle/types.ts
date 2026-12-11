@@ -102,6 +102,8 @@ export type Bundle = {
   image: { w: number; h: number } | null;
   /** The page's state when copied (pick/page-state.ts): its theme, a dialog or menu left open. */
   page?: string[];
+  /** Print "how to read a Pointer copy" under the task (shared/guide.ts). */
+  guide?: boolean;
 };
 
 export type ShapeNote = { n: number; kind: "box" | "ellipse"; note: string };

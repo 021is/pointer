@@ -113,7 +113,7 @@ async function dataNow(ctx: CopyContext, shots: Promise<Shots> | null) {
   const shapeNotes = shapeNotesOf(ctx.state.marks, pins.length);
   const { w, h } = tabViewport();
   const page = pageState();
-  return (image: CopyResult["image"]): Bundle => ({ url: safeUrl(location.href), viewport: { w, h }, page, crops, pins, shapeNotes, drawings, image });
+  return (image: CopyResult["image"]): Bundle => ({ url: safeUrl(location.href), viewport: { w, h }, page, guide: ctx.state.guide, crops, pins, shapeNotes, drawings, image });
 }
 
 /** What each output would cost now, for Copy's menu: every crop counts, as the shots will take it. */

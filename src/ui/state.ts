@@ -17,6 +17,7 @@ import {
 } from "../marks/types";
 import type { Point, Rect } from "../shared/geometry";
 import { boundsOf, dragRect, inflate } from "../shared/geometry";
+import { DEFAULT_GUIDE } from "../shared/guide";
 import { DEFAULT_OUTPUT, type Output } from "../shared/output";
 import { shiftLine } from "../draw/gap";
 import { drift, shifted } from "../marks/follow";
@@ -50,7 +51,12 @@ export type State = {
   output: Output;
   /** Start fresh after a copy (the marks come back with Undo). */
   clearAfterCopy: boolean;
+  /** Print "how to read a Pointer copy" under the task (shared/guide.ts). */
+  guide: boolean;
 };
+
+/** Copy's on/off rows, set from its menu. */
+export type CopyOption = "clearAfterCopy" | "guide";
 
 /** Comment is the first tool: click anywhere and say what you want (Edvard: "the most intuitive"). */
 export function initialState(): State {
@@ -63,6 +69,7 @@ export function initialState(): State {
     hover: null,
     output: DEFAULT_OUTPUT,
     clearAfterCopy: false,
+    guide: DEFAULT_GUIDE,
   };
 }
 

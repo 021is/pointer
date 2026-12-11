@@ -57,7 +57,8 @@ describe("buildBundle per output", () => {
     const { text, image } = buildBundle(setup("picture"));
     await image;
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
-    expect(await text).toContain("image: 10×10");
+    expect(await text).toContain('[1] comment: "bigger"');
+    expect(await text).not.toMatch(/^image:/m);
     expect(await text).toContain("Task:");
   });
 
@@ -67,7 +68,7 @@ describe("buildBundle per output", () => {
     await image;
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("Task:");
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("[1] comment");
-    expect(await text).toContain("image: 10×10");
+    expect(await text).toContain('[1] comment: "bigger"');
     expect(await text).not.toContain("Task:");
   });
 });

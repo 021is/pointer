@@ -6,6 +6,7 @@
 // the bar working on its default, and the failure is said in the console.
 
 import { type BarDir, isBarDir } from "../shared/messages";
+import { DEFAULT_GUIDE, type GuideKept, isGuideKept } from "../shared/guide";
 import { DEFAULT_OUTPUT, type Output, isOutput } from "../shared/output";
 import { type Tool, initialState, isTool } from "../ui/state";
 
@@ -66,19 +67,26 @@ export const toolChoice = localChoice("choice:tool", isTool, initialState().tool
 /** Kept when the bar is turned (place-ask.ts); its spots stay per site, in the session. */
 export const dirChoice = localChoice<BarDir>("choice:dir", isBarDir, "row", "bar's way");
 
-type Chosen = { output: Output; tool: Tool; dir: BarDir };
+/** "How to read a Pointer copy" (shared/guide.ts), on for a new install. */
+export const guideChoice = localChoice<GuideKept>("copy:guide", isGuideKept, DEFAULT_GUIDE ? "on" : "off", "reading guide");
 
-/** At the bar's start, all three at once. */
+type Chosen = { output: Output; tool: Tool; dir: BarDir; guide: boolean };
+
+const kept = (on: boolean): GuideKept => (on ? "on" : "off");
+
+/** At the bar's start, all of them at once. */
 export function restoreChoices(current: () => Chosen, use: { [K in keyof Chosen]: (v: Chosen[K]) => void }): Promise<unknown> {
   return Promise.all([
     outputChoice.restore(() => current().output, use.output),
     toolChoice.restore(() => current().tool, use.tool),
     dirChoice.restore(() => current().dir, use.dir),
+    guideChoice.restore(() => kept(current().guide), (v) => use.guide(v === "on")),
   ]);
 }
 
-/** On every paint: the output and the tool (the way is kept when the bar is turned). */
+/** On every paint: the output, the tool and the guide (the way is kept when the bar is turned). */
 export function keepChoices(now: Omit<Chosen, "dir">): void {
   outputChoice.keep(now.output);
   toolChoice.keep(now.tool);
+  guideChoice.keep(kept(now.guide));
 }

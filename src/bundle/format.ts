@@ -1,7 +1,7 @@
 // The bundle as the agent reads it: short markdown lines, no JSON (fewer tokens, same meaning).
 // Every line earns its place: what is unknown says why, what is empty is left out.
 
-import { imageTokens } from "../shared/geometry";
+import { GUIDE_TEXT } from "../shared/guide";
 import { findLine, findParts, formatSource } from "./find";
 import type { Bundle, CropInfo, CropShown, DrawingSummary, PinInfo, ShapeNote } from "./types";
 
@@ -106,7 +106,7 @@ export function formatDrawings(d: DrawingSummary): string | null {
  * (021is/code-rules PRINCIPLES § Messages from Pointer).
  */
 export const IDEA_ASK =
-  "An idea? [n] is a question, not a change: answer it as a UI/UX expert and design critic (what's wrong here and why, then 2–3 fixes, your recommendation first) and build nothing for it until the user picks.";
+  "An idea? is a question: critique it, build nothing until the user picks.";
 
 /** The user's words, as they wrote them, on one line. */
 const said = (note: string) => (note.trim() ? `"${note.trim().replace(/\s*\n\s*/g, " / ")}"` : "");
@@ -192,7 +192,7 @@ function stripPin(p: PinInfo): string[] {
  * to do with them (Edvard, 2026-11-18: "how to make it easy for any agents to understand so they
  * dont get confused"). Only when something is marked.
  */
-export function task(b: Bundle, onPicture: boolean): string | null {
+export function task(b: Bundle): string | null {
   const numbered = b.pins.length + b.shapeNotes.length;
   if (!numbered && !b.crops.length) return null;
   // Only frames, no pins: the parts of the screen and what is drawn on them are the request.
@@ -200,11 +200,17 @@ export function task(b: Bundle, onPicture: boolean): string | null {
     const where = b.crops.some((c) => c.component?.where.kind === "found") ? " (a crop's file:line, when given, is where it is written)" : "";
     return `Task: the user framed these parts of the page (crop A, B…) and marked them up on the picture${where}. Read each crop and what is drawn or written on it, make that change in the code, then answer per crop what you did.`;
   }
-  const numbers = onPicture ? " (its number is on the picture)" : "";
-  // A page without a dev build gives no files: then the element is found by what it shows, and
-  // words a site translates live in its translation files, not beside the markup.
+  // One line (S71 item 8): how to read the rest is the guide's (shared/guide.ts), switched off once
+  // a chat has it. The check (item 7): the same size and theme the user saw.
   const ideas = b.pins.some((p) => p.kind === "idea") ? ` ${IDEA_ASK}` : "";
-  return `Task: each [n]${numbers} is the user's words, then "find:", the ways to its code, surest first (a file:line; A › B: the app's A renders B; quoted words: search the code, then translation files). Do what the words say, turn "changed" (live CSS edits) into code, answer per [n] what you did.${ideas}`;
+  return `Task: do each [n], check it at this size and theme, answer per [n].${ideas}`;
+}
+
+/** The task, then the reading guide when it is on: said once per copy, wherever the task is. */
+function taskLines(b: Bundle): string[] {
+  const how = task(b);
+  if (!how) return [];
+  return b.guide && (b.pins.length || b.shapeNotes.length) ? [how, GUIDE_TEXT] : [how];
 }
 
 /**
@@ -213,9 +219,7 @@ export function task(b: Bundle, onPicture: boolean): string | null {
  * bar's "Text" output. The full form (formatBundle, formatBeside) keeps every detail.
  */
 export function formatStrip(b: Bundle, onPicture: boolean): string {
-  const lines = [headLine(b)];
-  const how = task(b, onPicture);
-  if (how) lines.push(how);
+  const lines = [headLine(b), ...taskLines(b)];
   lines.push(...b.crops.map(formatCrop));
   // Without the picture, shapes mean nothing; words typed on the page still do.
   const shown = onPicture ? b.drawings : { arrows: 0, boxes: 0, ellipses: 0, pens: 0, texts: b.drawings.texts, pasted: 0 };
@@ -230,20 +234,14 @@ export function formatStrip(b: Bundle, onPicture: boolean): string {
 export const shapeNoteLine = (s: ShapeNote) => `[${s.n}] ${s.kind}: ${s.note.replace(/\s*\n\s*/g, "; ")}`;
 
 /** The full form, with the task. */
-export const formatBundle = (b: Bundle): string => fullForm(b, task(b, b.image !== null));
+export const formatBundle = (b: Bundle): string => fullForm(b, taskLines(b));
 
 /** The full form beside a picture that already prints the task (Picture with text on it): the
  *  task is said once per copy, on the picture. */
-export const formatBeside = (b: Bundle): string => fullForm(b, null);
+export const formatBeside = (b: Bundle): string => fullForm(b, []);
 
-function fullForm(b: Bundle, how: string | null): string {
-  const lines = [headLine(b)];
-  if (how) lines.push(how);
-  if (b.image) {
-    lines.push(
-      `image: ${b.image.w}×${b.image.h} (≈${imageTokens(b.image)} tokens), numbers on it match [n] below`,
-    );
-  }
+function fullForm(b: Bundle, how: string[]): string {
+  const lines = [headLine(b), ...how];
   for (const crop of b.crops) lines.push(formatCrop(crop));
   const drawn = formatDrawings(b.drawings);
   if (drawn) lines.push(drawn);

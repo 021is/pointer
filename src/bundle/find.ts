@@ -58,7 +58,8 @@ export function findParts(c: ComponentInfo, el: ElementInfo, full: boolean): str
   const code = codePart(c);
   const name = el.name ? quoted(el.name) : "";
   const state = el.state ? ` (${el.state})` : "";
-  const role = el.role ? `${el.role}${name ? ` ${name}` : ""}${state}` : state.trim();
+  // A role finds an element only with its name ("button "Join""); "article" alone says nothing.
+  const role = el.role && name ? `${el.role} ${name}${state}` : state.trim();
   const text = el.text ? quoted(el.text) : "";
   const words = text && text !== name ? `words ${text}` : !role && name ? `words ${name}` : "";
   const sameAsTestId = !!el.testId && el.selector.startsWith("[data-");

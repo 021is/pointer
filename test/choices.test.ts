@@ -88,23 +88,32 @@ describe("a kept choice", () => {
 
 describe("at the bar's start", () => {
   it("every kept choice is used", async () => {
-    stored = { "copy:output": "text", "choice:tool": "pick", "choice:dir": "column" };
+    stored = { "copy:output": "text", "choice:tool": "pick", "choice:dir": "column", "copy:guide": "off" };
     const { restoreChoices } = await fresh();
     const used: string[] = [];
-    await restoreChoices(() => ({ output: "printed", tool: "comment", dir: "row" }), {
+    await restoreChoices(() => ({ output: "printed", tool: "comment", dir: "row", guide: true }), {
       output: (o) => used.push(o),
       tool: (t) => used.push(t),
       dir: (d) => used.push(d),
+      guide: (on) => used.push(`guide ${on}`),
     });
-    expect(used.sort()).toEqual(["column", "pick", "text"]);
+    expect(used.sort()).toEqual(["column", "guide false", "pick", "text"]);
+  });
+
+  it("the reading guide is on for a new install, and its switch is kept", async () => {
+    stored = {};
+    const { guideChoice, keepChoices } = await fresh();
+    expect(await guideChoice.load()).toBe("on");
+    keepChoices({ output: "printed", tool: "comment", guide: false });
+    await vi.waitFor(() => expect(stored["copy:guide"]).toBe("off"));
   });
 
   it("a choice made while they are read wins and is kept", async () => {
     stored = { "copy:output": "text", "choice:tool": "pick", "choice:dir": "column" };
     const { restoreChoices } = await fresh();
-    const now = { output: "printed" as const, tool: "comment" as "comment" | "box", dir: "row" as const };
+    const now = { output: "printed" as const, tool: "comment" as "comment" | "box", dir: "row" as const, guide: true };
     const used: string[] = [];
-    const slow = restoreChoices(() => now, { output: (o) => used.push(o), tool: (t) => used.push(t), dir: (d) => used.push(d) });
+    const slow = restoreChoices(() => now, { output: (o) => used.push(o), tool: (t) => used.push(t), dir: (d) => used.push(d), guide: () => {} });
     now.tool = "box";
     await slow;
     expect(used.sort()).toEqual(["column", "text"]);

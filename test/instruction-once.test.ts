@@ -32,7 +32,7 @@ describe("the instruction, once per copy", () => {
   ])("%s with 3 crops and 3 pins says the task once and an idea's ask once", (_, text) => {
     expect(count(text, "Task:")).toBe(1);
     expect(count(text, IDEA_ASK)).toBe(1);
-    expect(count(text, "UI/UX expert")).toBe(1);
+    expect(count(text, "build nothing")).toBe(1);
   });
 
   it("beside a picture that prints the task, the text leaves it out", () => {
