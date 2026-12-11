@@ -7,7 +7,7 @@ import type { Rect } from "../shared/geometry";
 import type { Layout } from "../ui/state";
 import { containerOf, nameOf, roleOf, stableId, testIdOf } from "./hooks";
 import { elementState } from "./page-state";
-import { whichOf } from "./which";
+import { alikeOnPage, whichOf } from "./which";
 
 const PLAIN_CLASS = /^-?[a-zA-Z_][\w-]*$/;
 const MAX_DEPTH = 5;
@@ -150,6 +150,7 @@ export function describeElement(el: Element): ElementInfo {
     name: nameOf(el),
     container: containerOf(el),
     which: whichOf(el),
+    alike: alikeOnPage(el),
     state: elementState(el),
   };
 }

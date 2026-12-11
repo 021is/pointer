@@ -46,6 +46,8 @@ export type ElementInfo = {
   container?: string;
   /** Which one of several alike rows or cards (pick/which.ts): `2nd of 3 in "Upcoming events"`. */
   which?: string;
+  /** Reach: how many alike (same tag and classes) the page shows, 2 or more (pick/which.ts). */
+  alike?: number;
   /** Its own state in words (pick/page-state.ts): "disabled", "selected, open". */
   state?: string;
 };

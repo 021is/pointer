@@ -65,7 +65,9 @@ export function findParts(c: ComponentInfo, el: ElementInfo, full: boolean): str
   const css = (!code || full) && !sameAsTestId ? `css ${el.selector}` : "";
   // "2nd of 3 in "X"" already names the part it sits in when that is the list's own title.
   const within = el.container && !el.which?.endsWith(`in ${el.container}`) ? `in ${el.container}` : "";
-  const parts = [code, el.testId ?? "", el.id ? `id "${el.id}"` : "", role, words, within, el.which ?? "", css];
+  // Reach: said only when the page shows more alike than the list "2nd of 3" already counts.
+  const reach = el.alike && !el.which?.includes(` of ${el.alike}`) ? `${el.alike} alike on this page` : "";
+  const parts = [code, el.testId ?? "", el.id ? `id "${el.id}"` : "", role, words, within, el.which ?? "", reach, css];
   return parts.filter((p): p is string => !!p);
 }
 

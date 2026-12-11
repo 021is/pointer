@@ -17,6 +17,17 @@ export function ordinal(n: number): string {
 /** Siblings alike: same tag and same classes. */
 const alike = (a: Element, b: Element) => a.tagName === b.tagName && a.className === b.className;
 
+/**
+ * Reach (S71 item 6): how many elements alike (same tag and classes) the whole page shows, 2 or
+ * more. The page cannot see how many places in the code use a component; the agent counts those
+ * itself, and asks the user "everywhere, or only here?" before it changes a shared one.
+ */
+export function alikeOnPage(el: Element): number | undefined {
+  if (!el.className || typeof el.className !== "string") return undefined;
+  const n = [...el.ownerDocument.getElementsByTagName(el.tagName)].filter((o) => alike(o, el)).length;
+  return n >= 2 ? n : undefined;
+}
+
 /** "2nd of 3 in "Upcoming events"" for the nearest row, card or item it sits in that has twins. */
 export function whichOf(el: Element): string | undefined {
   let item: Element | null = el;
