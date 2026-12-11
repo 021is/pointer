@@ -28,17 +28,25 @@ export function pictureSize(regions: readonly Region[], strip: string | null): S
 /** The bundle's texts: the full form and the full form beside a picture that prints the task,
  *  each naming the size of the picture it goes with; the compact form copied alone, and the
  *  compact form printed on a picture. */
-export type Texts = { full: (image: Size | null) => string; beside: (image: Size | null) => string; compact: string; strip: string };
+export type Texts = {
+  full: (image: Size | null) => string;
+  beside: (image: Size | null) => string;
+  compact: string;
+  strip: string;
+  /** The line Picture + text and Picture only print when their words are not on them (bundle/lost.ts). */
+  lost?: { picture: string | null; image: string | null };
+};
 
 /** Each output's cost: every part it puts on the clipboard, the picture and the text alike. */
 export function costsOf(regions: readonly Region[] | null, texts: Texts): Costs {
   const sizeOf = (strip: string | null) => (regions ? pictureSize(regions, strip) : null);
-  const bare = sizeOf(null);
+  const withText = sizeOf(texts.lost?.picture ?? null);
+  const alone = sizeOf(texts.lost?.image ?? null);
   const printed = sizeOf(texts.strip);
   return {
-    picture: tokensOf(bare, texts.full(bare)),
+    picture: tokensOf(withText, texts.full(withText)),
     text: tokensOf(null, texts.compact),
-    image: tokensOf(bare, ""),
+    image: tokensOf(alone, ""),
     printed: tokensOf(printed, texts.beside(printed)),
   };
 }

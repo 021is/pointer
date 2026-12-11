@@ -46,17 +46,23 @@ describe("buildBundle per output", () => {
     expect(body).toContain('[1] comment: "bigger"\n   find: id "b" · button "Join" · css #b');
   });
 
-  it("Picture only: the picture with no strip, and no text at all", async () => {
+  // The DanceClub plane's 14:41Z paste: marks [1] [2] on the picture and no words anywhere; the
+  // picture now says where its words are, or that they are not in it (S71 item 9).
+  it("Picture only: no text, and the picture says its words are not in it", async () => {
     const { text, image } = buildBundle(setup("image"));
     expect(text).toBeNull();
     await image;
-    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
+    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBe(
+      'Pointer: picture only, the words of [1] are not in it. Ask the user what they say, or to copy as "Picture with text on it".',
+    );
   });
 
-  it("Picture + text: the picture with no strip, and the full text with the task beside it", async () => {
+  it("Picture + text: the picture says its words come beside it, and the full text with the task", async () => {
     const { text, image } = buildBundle(setup("picture"));
     await image;
-    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
+    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBe(
+      'Pointer: the words of [1] come as text with this picture. None? Ask the user to copy again as "Picture with text on it".',
+    );
     expect(await text).toContain('[1] comment: "bigger"');
     expect(await text).not.toMatch(/^image:/m);
     expect(await text).toContain("Task:");

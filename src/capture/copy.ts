@@ -4,6 +4,7 @@
 // when crops are scrolled out of view, shots.ts).
 
 import { formatBeside, formatBundle, formatStrip, safeUrl } from "../bundle/format";
+import { lostLine } from "../bundle/lost";
 import type { Bundle, ComponentInfo, CropInfo, CropShown, PinInfo } from "../bundle/types";
 import type { Frame } from "../marks/svg";
 import { type Crop, type Pin, cropLabel } from "../marks/types";
@@ -127,6 +128,7 @@ export async function estimateCosts(ctx: CopyContext): Promise<Costs> {
     beside: (image: Size | null) => formatBeside(d(image)),
     compact: formatStrip(b, false),
     strip: formatStrip(b, true),
+    lost: { picture: lostLine(b, "picture"), image: lostLine(b, "image") },
   };
   return costsOf(regions, texts);
 }
@@ -157,7 +159,8 @@ export function buildBundle(ctx: CopyContext) {
   const image = shots
     ? (async () => {
         const [s, d] = await Promise.all([shots, data]);
-        const pic = await picture(s.cuts, printed ? formatStrip(d(null), true) : null);
+        const strip = printed ? formatStrip(d(null), true) : output === "text" ? null : lostLine(d(null), output);
+        const pic = await picture(s.cuts, strip);
         return { ...pic, note: sweepNote(s) };
       })()
     : null;
