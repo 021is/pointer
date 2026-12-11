@@ -8,10 +8,10 @@ import type { Bundle, ComponentInfo, CropInfo, CropShown, PinInfo } from "../bun
 import type { Frame } from "../marks/svg";
 import { type Crop, type Pin, cropLabel } from "../marks/types";
 import { describeElement, liveLayout } from "../pick/describe";
-import { cropsFor } from "../shared/geometry";
+import { type Rect, cropsFor } from "../shared/geometry";
 import { tabViewport } from "../shared/view";
 import { componentOf } from "../source/client";
-import { type State, cropsOf, laidOf, pictureBoxes, pictureScene, pinsOf, sceneFrames, shapeNotesOf, summarize, wantsImage } from "../ui/state";
+import { type Layout, type State, cropsOf, laidOf, pictureBoxes, pictureScene, pinsOf, sceneFrames, shapeNotesOf, summarize, wantsImage } from "../ui/state";
 import { type Costs, costsOf } from "./estimate";
 import { picture } from "./picture";
 import { type Now, type Shots, shoot } from "./shots";
@@ -76,6 +76,19 @@ export const shownIn =
     return shots.larger.includes(label) ? "part" : "whole";
   };
 
+/** The largest element a pin's part holds whole, in CSS pixels: a bigger one (a section, the
+ *  page) is shown by its number and the margin around it. */
+const HELD = { w: 640, h: 360 } as const;
+
+/** The elements the pins mark, as they lie now, each small enough to show whole: the picture
+ *  shows what was marked, not only its number. One no longer laid out (no size) is left out. */
+export function markedBoxes(pins: readonly Pin[], layout: Layout): Rect[] {
+  return pins
+    .flatMap((p) => (p.kind === "gap" ? [p.el, p.other] : [p.el]))
+    .map((el) => layout.rectOf(el))
+    .filter((r) => r.w > 0 && r.h > 0 && r.w <= HELD.w && r.h <= HELD.h);
+}
+
 /** The page now, as the shots read it at each stop. */
 function nowOf(ctx: CopyContext): Now {
   return () => {
@@ -83,7 +96,8 @@ function nowOf(ctx: CopyContext): Now {
     const viewport = tabViewport();
     const scene = pictureScene(ctx.state, layout);
     const laid = laidOf(ctx.state.marks, layout);
-    const parts = cropsFor([...pictureBoxes(scene), ...laid.map((p) => p.rect)], viewport);
+    const marked = markedBoxes(pinsOf(ctx.state.marks), layout);
+    const parts = cropsFor([...pictureBoxes(scene), ...marked, ...laid.map((p) => p.rect)], viewport);
     return { frames: sceneFrames(ctx.state.marks, layout), scene, laid, parts: parts.length ? parts : [viewport] };
   };
 }

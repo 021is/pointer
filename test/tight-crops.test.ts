@@ -3,6 +3,7 @@
 // apart. Measured on a 2x screen at 1440×788 (the screenshot's pixels are brought to CSS pixels
 // in picture.ts, test/picture.test.ts), before this change and after.
 import { describe, expect, it } from "vitest";
+import { markedBoxes } from "../src/capture/copy";
 import { costsOf, pictureSize } from "../src/capture/estimate";
 import { GAP } from "../src/capture/layout";
 import { FRAME_TAB } from "../src/marks/svg";
@@ -43,5 +44,19 @@ describe("two pins far apart, with no crop frame", () => {
     expect(size).toEqual({ w: 220 + 2 * MARGIN, h: 2 * (120 + 2 * MARGIN) + GAP });
     // Before this change: one crop around both, 1268×668 brought to 1000×527, ≈703 tokens.
     expect(imageTokens(size)).toBe(106);
+  });
+
+  it("a pin's part holds the element it marks, not only its number; a huge element only its number", () => {
+    const element = () => ({}) as Element;
+    const [logo, join, page, gone] = [element(), element(), element(), element()];
+    const boxes = new Map([
+      [logo, { x: 24, y: 20, w: 120, h: 32 }],
+      [join, { x: 1280, y: 20, w: 96, h: 36 }],
+      [page, { x: 0, y: 0, w: 1440, h: 3000 }],
+    ]);
+    const layout = { scroll: { x: 0, y: 0 }, rectOf: (e: Element) => boxes.get(e) ?? { x: 0, y: 0, w: 0, h: 0 } };
+    const comment = (el: Element) => ({ kind: "comment" as const, color: "red" as const, el, at: { x: 30, y: 30 }, note: "" });
+    const marked = markedBoxes([comment(logo), comment(join), comment(page), comment(gone)], layout);
+    expect(marked).toEqual([boxes.get(logo), boxes.get(join)]);
   });
 });
