@@ -1,6 +1,6 @@
 // What the narrow bar keeps at hand (Edvard, 2026-11-24, at a mini tablet's ~700 px: the bar
 // stretched across with five icons far apart read as broken). The bar is as wide as its tools and
-// centred; it holds the grip (place.ts), Copy and More always, and as many others as the seen width
+// centred; it holds the grip (place.ts), Turn, Copy and More always, and as many others as the seen width
 // has room for, in the order of PRIORITY; the sheet lists the rest (sheet.ts). A phone keeps Pick,
 // Comment, Draw, Undo and Copy (a 320 px one too, beside the grip, since the slimmer cells); a wider screen
 // adds Copy's and Draw's menus, then Move, Icon, Crop, Idea, Image, ... A vertical bar, on any
@@ -27,9 +27,9 @@ export const GRIP_SPACE = 4;
 /** Around the row's cells: both margins, both paddings, the bar's 1 px border and the mark's room. */
 export const ROW_FRAME = 2 * BAR_MARGIN + 2 * BAR_PAD + 2 * 1 + GRIP_SPACE;
 
-/** Each part's length along the bar as laid out (a split button's tool without its ▾), More's and
- *  the grip's: the frame of the row, always in it. */
-export type Sizes = { of: (p: Part) => number; more: number; grip: number };
+/** Each part's length along the bar as laid out (a split button's tool without its ▾), More's, the
+ *  grip's and Turn's: the frame of the row, always in it. */
+export type Sizes = { of: (p: Part) => number; more: number; grip: number; turn: number };
 
 /** What a horizontal bar keeps first. Its colours and Picture | Text stay in the sheet: they change
  *  with the tool, and Copy's menu names the output too. */
@@ -77,13 +77,13 @@ export function seenPart(p: Part, output: Output, colors: boolean): boolean {
 export const rowCandidates = (output: Output, column = false): Part[] =>
   (column ? COLUMN_PRIORITY : PRIORITY).filter((p) => seenPart(p, output, column));
 
-/** The parts the bar keeps for a seen length (its width, or a column's height): the grip, Copy and
- *  More always, then as many of the candidates as fit, in their order (the first that does not fit
+/** The parts the bar keeps for a seen length (its width, or a column's height): the grip, Turn,
+ *  Copy and More always, then as many of the candidates as fit, in their order (the first that does not fit
  *  ends the row, so a later small one never jumps ahead). A cell takes its length and one gap; a ▾
  *  only its length, against its tool. */
 export function fitRow(viewLength: number, output: Output, size: Sizes, column = false): ReadonlySet<Part> {
   const take = (p: Part) => size.of(p) + (isCaret(p) ? 0 : GAP);
-  let room = viewLength - ROW_FRAME - size.grip - GAP - size.more - size.of("copy") - GAP;
+  let room = viewLength - ROW_FRAME - size.grip - GAP - size.turn - GAP - size.more - size.of("copy") - GAP;
   const row = new Set<Part>(["copy"]);
   for (const p of rowCandidates(output, column).filter((part) => part !== "copy")) {
     if (take(p) > room) break;

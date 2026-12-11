@@ -55,38 +55,54 @@ describe("the row and the sheet", () => {
     const tb = makeBar();
     layOutCells();
     show(tb);
-    expect(inRow(tb)).toEqual(["Move", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
+    expect(inRow(tb)).toEqual(["Turn", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
   });
 
-  it("on a 320 px phone: the five quick tools, Copy's ▾ and More; Pen's ▾ waits in the sheet", () => {
+  it("on a 320 px phone: Turn, the three quick tools, Copy and More; Undo and the ▾s wait in the sheet", () => {
     at(320);
     const tb = makeBar();
-    expect(inRow(tb)).toEqual(["Pick", "Comment", "Pen", "Undo", "Copy", "Options", "More"]);
+    expect(inRow(tb)).toEqual(["Turn", "Pick", "Comment", "Pen", "Copy", "More"]);
     more(tb).click();
     expect(inSheet(tb, "mark")).toContain("Shapes");
   });
 
   it("on a phone: the quick tools with their ▾ and More in the row; the rest in the sheet, never both", () => {
     const tb = phoneSheet();
-    expect(inRow(tb)).toEqual(["Move", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "Close"]);
+    expect(inRow(tb)).toEqual(["Turn", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "Close"]);
     // The colours' own button is a column's; the sheet shows the three swatches (narrow-css.ts).
     expect(inSheet(tb, "mark")).toEqual(["Idea", "Icon", "Image", "Crop", "Colour", "Red", "Blue", "Yellow"]);
-    expect(inSheet(tb, "edit")).toEqual(["Page", "Redo", "Clear", "Styles"]);
+    expect(inSheet(tb, "edit")).toEqual(["Page", "Move", "Redo", "Clear", "Styles"]);
     const send = [...tb.el.querySelectorAll('.sheet [data-group="send"] button')].map((b) => b.getAttribute("aria-label"));
     expect(send).toEqual(["Copy gives a picture (I)", "Copy gives the text only, ~3× cheaper (I)"]);
     const head = [...tb.el.querySelectorAll<HTMLElement>(".sheet-head button")].map((b) => b.dataset.name);
-    expect(head).toEqual(["Turn", "Exit"]);
+    expect(head).toEqual(["Exit"]);
     const labels = [...tb.el.querySelectorAll("button")].filter((b) => !b.closest(".menu")).map((b) => b.getAttribute("aria-label"));
     expect(new Set(labels).size).toBe(labels.length);
     at(1024);
     expect(makeBar().el.querySelectorAll("button").length).toBe(tb.el.querySelectorAll("button").length);
   });
 
+  // Edvard, 2026-12-11, on his phone: "when the pointer is vertical please keep the turn inside the
+  // main bar and not hidden so I can go back to horizontal again".
+  it("on a phone, Turn is on the bar itself, never behind More: across and turned vertical", () => {
+    at(390);
+    const tb = makeBar();
+    expect(isOpen(tb)).toBe(false);
+    expect(inRow(tb)).toContain("Turn");
+    q(tb, ":scope > button.turn").click();
+    expect(tb.el.dataset.dir).toBe("column");
+    expect(isOpen(tb)).toBe(false);
+    expect(inRow(tb)).toContain("Turn");
+    q(tb, ":scope > button.turn").click();
+    expect(tb.el.dataset.dir).not.toBe("column");
+    expect(tb.el.querySelector(".sheet button.turn")).toBeNull();
+  });
+
   it("on a phone turned vertical: a group the column holds whole is not in the sheet (no empty Edit)", () => {
     const tb = phoneSheet();
     expect(q(tb, '.sheet [data-group="edit"]').hidden).toBe(false);
     window.happyDOM.setViewport({ width: 390, height: 1600 }); // every cell is 56 high here: room for all
-    q(tb, ".sheet-head button.turn").click();
+    q(tb, ":scope > button.turn").click();
     expect(tb.el.dataset.dir).toBe("column");
     expect(inSheet(tb, "edit")).toEqual([]);
     expect(q(tb, '.sheet [data-group="edit"]').hidden).toBe(true);
@@ -95,8 +111,8 @@ describe("the row and the sheet", () => {
   it("on a small tablet: more tools in the row, in the wide bar's order, fewer in the sheet", () => {
     at(700);
     const tb = makeBar();
-    expect(inRow(tb)).toEqual(["Page", "Move", "Pick", "Comment", "Idea", "Crop", "Pen", "Shapes", "Icon", "Image", "Undo", "Redo", "Clear", "Copy", "Options", "More"]);
-    expect(inSheet(tb, "edit")).toEqual(["Styles"]);
+    expect(inRow(tb)).toEqual(["Turn", "Page", "Move", "Pick", "Comment", "Idea", "Crop", "Pen", "Shapes", "Icon", "Image", "Undo", "Redo", "Copy", "Options", "More"]);
+    expect(inSheet(tb, "edit")).toEqual(["Clear", "Styles"]);
     expect(q(tb, '.sheet [data-group="mark"]').hidden).toBe(true);
     show(tb, "pen");
     expect(q(tb, '.sheet [data-group="mark"]').hidden).toBe(false);
@@ -108,7 +124,7 @@ describe("the row and the sheet", () => {
     at(390);
     show(tb);
     expect(tb.el.style.left).toBe("");
-    expect(inRow(tb)).toEqual(["Move", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
+    expect(inRow(tb)).toEqual(["Turn", "Pick", "Comment", "Pen", "Shapes", "Undo", "Copy", "Options", "More"]);
     more(tb).click();
     at(600);
     show(tb);

@@ -14,7 +14,7 @@ function of(p: Part): number {
   if (w === undefined) throw new Error(`no recorded width for ${p}`);
   return w;
 }
-const sizes: Sizes = { of, more: RECORDED.More ?? 0, grip: RECORDED.Grip ?? 0 };
+const sizes: Sizes = { of, more: RECORDED.More ?? 0, grip: RECORDED.Grip ?? 0, turn: RECORDED.Turn ?? 0 };
 const row = (width: number, output: "picture" | "text" = "picture") => {
   const kept = fitRow(width, output, sizes);
   return PRIORITY.filter((p) => kept.has(p));
@@ -47,22 +47,23 @@ describe("relayout", () => {
 
 describe("the narrow bar's row", () => {
   it("keeps the five quick tools on a phone and adds more as the width grows", () => {
-    // The same rows scripts/narrow-check.mjs printed in the recorded run. The slimmer row (40 px
-    // cells, 2 px gaps) keeps Undo and Copy's ▾ on a 320 px phone beside the grip and its room.
-    expect(row(320)).toEqual(["pick", "comment", "draw", "undo", "copy", "copyCaret"]);
-    expect(row(360)).toEqual([...row(320), "drawCaret"]);
-    expect(row(390)).toEqual([...row(360), "move"]);
-    expect(row(430)).toEqual([...row(390), "icon"]);
-    expect(row(530)).toEqual([...row(430), "crop", "idea"]);
-    expect(row(600)).toEqual([...row(530), "image", "redo"]);
-    expect(row(700)).toEqual([...row(600), "page", "clear"]);
-    expect(row(767)).toEqual([...row(700), "styles"]);
+    // The rows scripts/narrow-check.mjs printed in the recorded run, each now 42 px later: Turn's
+    // cell and its gap, on the bar always (Edvard, 2026-12-11). A 320 px phone keeps the three
+    // quick tools and Copy beside the grip and Turn.
+    expect(row(320)).toEqual(["pick", "comment", "draw", "copy"]);
+    expect(row(362)).toEqual(["pick", "comment", "draw", "undo", "copy", "copyCaret"]);
+    expect(row(402)).toEqual([...row(362), "drawCaret"]);
+    expect(row(432)).toEqual([...row(402), "move"]);
+    expect(row(472)).toEqual([...row(432), "icon"]);
+    expect(row(572)).toEqual([...row(472), "crop", "idea"]);
+    expect(row(642)).toEqual([...row(572), "image", "redo"]);
+    expect(row(742)).toEqual([...row(642), "page", "clear"]);
   });
 
-  it("never passes the seen width: the grip, its cells, one gap between cells, none before a ▾, and More", () => {
+  it("never passes the seen width: the grip, Turn, its cells, one gap between cells, none before a ▾, and More", () => {
     for (const w of [320, 360, 390, 430, 530, 600, 700, 767]) {
       const cells = row(w).reduce((sum, p) => sum + of(p) + (isCaret(p) ? 0 : GAP), 0);
-      expect(ROW_FRAME + sizes.grip + GAP + cells + sizes.more, `${w}`).toBeLessThanOrEqual(w);
+      expect(ROW_FRAME + sizes.grip + GAP + sizes.turn + GAP + cells + sizes.more, `${w}`).toBeLessThanOrEqual(w);
     }
   });
 
@@ -91,7 +92,7 @@ describe("the narrow bar's row", () => {
   });
 
   it("measures: a wider name takes more room, so fewer tools fit", () => {
-    const wider: Sizes = { of: (p) => of(p) + 10, more: 54, grip: 24 };
+    const wider: Sizes = { of: (p) => of(p) + 10, more: 54, grip: 24, turn: 54 };
     expect(fitRow(390, "picture", wider).size).toBeLessThan(fitRow(390, "picture", sizes).size);
   });
 
@@ -100,7 +101,7 @@ describe("the narrow bar's row", () => {
   });
 
   it("in Text, leaves out what only a picture needs and takes the next ones", () => {
-    expect(row(320, "text")).toEqual(["pick", "comment", "undo", "copy", "copyCaret", "move"]);
+    expect(row(362, "text")).toEqual(["pick", "comment", "undo", "copy", "copyCaret", "move"]);
     expect(row(700, "text").some((p) => ["draw", "drawCaret", "icon", "image", "crop"].includes(p))).toBe(false);
   });
 

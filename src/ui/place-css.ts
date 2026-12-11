@@ -20,9 +20,6 @@ const COMPACT_GRIP = `box-sizing: border-box; width: ${CARET}px; height: ${CELL}
 
 export const PLACE_CSS = `
 .bar .grip { touch-action: none; margin-left: ${GRIP_SPACE}px; }
-/* Turn in the compact bar's sheet head (a phone's, a column's), across from Exit. */
-.bar .sheet-head button.turn { position: absolute; left: 0; top: 0; z-index: 1; height: 44px; padding: 0 12px 0 10px; gap: 6px; color: #a9a3c8; }
-.bar .sheet-head button.turn::after { content: attr(data-name); font: 600 10.5px/1 ui-sans-serif, system-ui, sans-serif; }
 .bar[data-dir="row"][data-y="top"] [data-tip]:hover::before { bottom: auto; top: calc(100% + 10px); }
 ${each('.bar[data-dir="row"][data-y="top"]', MENUS)} { bottom: auto; top: calc(100% + 10px); }
 @media ${NARROW} {
