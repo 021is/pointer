@@ -151,8 +151,9 @@ the element.
   picture, when the words say enough.
 - **Picture only:** the picture with no text.
 
-Copy keeps your choice for every site and tab, across reloads, until you choose another
-(`chrome.storage.local`, on your machine only).
+Pointer keeps Copy's choice, the last tool you used and which way the bar runs, for every site and
+tab, across reloads and restarts, until you choose another (`chrome.storage.local`, on your
+machine only).
 
 Every copy says its `Task:` line once, so any agent knows what the numbers, files and changes
 mean and what to do with them. The picture is cut to your marks at one pixel per CSS pixel (a
@@ -181,9 +182,9 @@ you press its icon or shortcut on that tab, and only until you turn it off. It s
 you mark goes to your clipboard, and you decide where to paste it. So that a reload does not wipe
 your marks, it keeps them in Chrome's session memory for that tab and page only
 (`chrome.storage.session`: never written to disk, never synced, gone when the tab or Chrome
-closes, and forgotten when you clear everything or close Pointer). The one thing written on your
-machine is which output Copy gives (one word in `chrome.storage.local`, never synced, nothing of
-any page). The only reads
+closes, and forgotten when you clear everything or close Pointer). The only things written on
+your machine are three settings: which output Copy gives, the last tool and which way the bar
+runs (one word each in `chrome.storage.local`, never synced, nothing of any page). The only reads
 beyond the page are its own dev server's source maps (same origin), to find the file and line. The
 picture is drawn on a canvas, so it carries no metadata.
 Full policy: [021.is/plugins/pointer/privacy](https://021.is/plugins/pointer/privacy)

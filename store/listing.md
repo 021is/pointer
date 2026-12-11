@@ -54,10 +54,11 @@ Made by Edvard Grei at 021.
 - **storage:** Pointer keeps the user's marks on a page through a reload of that page, in
   `chrome.storage.session` (memory only, that tab and page, never synced), and forgets them when
   the user clears them, closes Pointer, closes the tab or closes Chrome. It also keeps where the
-  user put its toolbar and which way it is turned, per site (the site's origin only), in the same
-  session memory, for every tab of that site until Chrome closes. One setting is kept on the
-  user's machine in `chrome.storage.local`: which output Copy gives (one word, like "picture"),
-  so the choice holds on every site and after a restart. Nothing of a page is in it.
+  user put its toolbar, per site (the site's origin only), in the same session memory, for every
+  tab of that site until Chrome closes. Three settings are kept on the user's machine in
+  `chrome.storage.local`: which output Copy gives, the last tool and which way the toolbar runs
+  (one word each, like "picture", "comment", "row"), so they hold on every site and after a
+  restart. Nothing of a page is in them.
 - **Remote code:** No. All code ships in the extension package.
 - **Data usage:** Pointer collects no user data, of any category. Nothing is sent to 021 or to
   anyone. The copy goes only to the user's clipboard. (Tick no data type. Certify all three
@@ -77,12 +78,13 @@ Made by Edvard Grei at 021.
 5. Your marks, style edits and pasted images on a page are kept through a reload of that page,
    in Chrome's session memory (`chrome.storage.session`) for that tab only: never written to
    disk, never synced, gone when you clear them, close Pointer, close the tab or close Chrome.
-   Where you put the toolbar and which way it is turned are kept the same way, per site: the
-   site's origin (like `https://example.com`, never the page's path or query) and the toolbar's
-   spot and direction, for every tab of that site, gone when you close Chrome. One setting is
-   written on your machine (`chrome.storage.local`, never synced): which output Copy gives, one
-   word, kept until you choose another or remove Pointer. It holds nothing of any page.
+   Where you put the toolbar is kept the same way, per site: the site's origin (like
+   `https://example.com`, never the page's path or query) and the toolbar's spot, for every tab
+   of that site, gone when you close Chrome. Three settings are written on your machine
+   (`chrome.storage.local`, never synced): which output Copy gives, the last tool and which way
+   the toolbar runs, one word each, kept until you choose another or remove Pointer. They hold
+   nothing of any page.
 6. Permissions: `activeTab` (the tab you turn it on), `scripting` (to draw the overlay there),
-   `storage` (the session memory and the one setting of point 5). No host permissions, no remote
+   `storage` (the session memory and the three settings of point 5). No host permissions, no remote
    code.
 7. Contact: the repository's issues, https://github.com/021is/pointer/issues.

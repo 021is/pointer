@@ -1,7 +1,7 @@
 // Where the bar sits and which way it runs (Edvard, 2026-12-10, S59): the grip drags it anywhere,
 // on a phone too; a double tap on the grip puts it back where it docks; the turn button lays it out
-// vertical or horizontal. The wide and the narrow bar each keep their own spot, the way is shared,
-// and all of it is kept per site (keep/place-ask.ts). A spot is clamped into the seen part whenever
+// vertical or horizontal. The wide and the narrow bar each keep their own spot, kept per site
+// (keep/place-ask.ts); the way is shared, and kept for every site (keep/choices.ts). A spot is clamped into the seen part whenever
 // it is applied, so a bar left on a wider screen, or before a resize, is never off this one.
 // The bar also says which half of the screen it is in (data-x, data-y) and where its left edge is
 // (--bar-x): its menus, tips and sheet open toward the room (place-css.ts).
@@ -34,8 +34,10 @@ export type Placer = {
   grip: HTMLElement;
   /** Turns the bar the other way and keeps it. */
   turn: () => void;
-  /** The place loaded for this site. */
+  /** The spots loaded for this site; the way stays, it is kept for every site (keep/choices.ts). */
   set: (p: BarPlace) => void;
+  /** The way kept for every site, set when Pointer opens. */
+  setDir: (dir: BarPlace["dir"]) => void;
   /** Sets the bar where its place says, clamped: after a new arrangement, a turn, a resize. */
   apply: () => void;
   /** Applies again only when the seen size changed since the last time (cheap on every render). */
@@ -111,7 +113,11 @@ export function createPlacer(bar: HTMLElement, keep: (p: BarPlace) => void): Pla
     grip,
     turn: () => change(turned(place)),
     set(p) {
-      place = p;
+      place = { ...p, dir: place.dir };
+      apply();
+    },
+    setDir(dir) {
+      place = { ...place, dir };
       apply();
     },
     apply,

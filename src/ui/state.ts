@@ -264,6 +264,8 @@ const PICTURE_ONLY: Record<Tool, boolean> = {
 
 /** Tools that only make sense in a picture; the bar hides them in Text. */
 export const pictureOnly = (tool: Tool) => PICTURE_ONLY[tool];
+/** A tool this version knows: a kept one is checked before it is used (keep/choices.ts). */
+export const isTool = (v: unknown): v is Tool => typeof v === "string" && Object.hasOwn(PICTURE_ONLY, v);
 
 export type Mode = { tool: Tool; output: Output };
 
