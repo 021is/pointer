@@ -28,7 +28,7 @@ function setup(output: Output) {
   document.body.innerHTML = `<button id="b" style="width:80px;height:30px">Join</button>`;
   const el = document.getElementById("b") as Element;
   const state = { ...initialState(), output };
-  state.marks = [{ kind: "comment", color: "red", el, at: { x: 10, y: 10 }, note: "bigger" }];
+  state.marks = [{ kind: "comment", color: "red", el, at: { x: 10, y: 10 }, anchor: null, note: "bigger" }];
   return { state, host: document.createElement("div"), changesOf: () => [] };
 }
 
@@ -43,22 +43,28 @@ describe("buildBundle per output", () => {
     expect(image).toBeNull();
     const body = (await text) ?? "";
     expect(body).toMatch(/^Pointer · /);
-    expect(body).toContain("[1] comment · button");
-    expect(body).toContain("note: bigger");
+    expect(body).toContain('[1] comment: "bigger"\n   find: id "b" · button "Join" · css #b');
   });
 
-  it("Picture only: the picture with no strip, and no text at all", async () => {
+  // The DanceClub plane's 14:41Z paste: marks [1] [2] on the picture and no words anywhere; the
+  // picture now says where its words are, or that they are not in it (S71 item 9).
+  it("Picture only: no text, and the picture says its words are not in it", async () => {
     const { text, image } = buildBundle(setup("image"));
     expect(text).toBeNull();
     await image;
-    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
+    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBe(
+      'Pointer: picture only, the words of [1] are not in it. Ask the user what they say, or to copy as "Picture with text on it".',
+    );
   });
 
-  it("Picture + text: the picture with no strip, and the full text with the task beside it", async () => {
+  it("Picture + text: the picture says its words come beside it, and the full text with the task", async () => {
     const { text, image } = buildBundle(setup("picture"));
     await image;
-    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
-    expect(await text).toContain("image: 10×10");
+    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBe(
+      'Pointer: the words of [1] come as text with this picture. None? Ask the user to copy again as "Picture with text on it".',
+    );
+    expect(await text).toContain('[1] comment: "bigger"');
+    expect(await text).not.toMatch(/^image:/m);
     expect(await text).toContain("Task:");
   });
 
@@ -68,14 +74,14 @@ describe("buildBundle per output", () => {
     await image;
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("Task:");
     expect(vi.mocked(picture).mock.calls[0]?.[1]).toContain("[1] comment");
-    expect(await text).toContain("image: 10×10");
+    expect(await text).toContain('[1] comment: "bigger"');
     expect(await text).not.toContain("Task:");
   });
 });
 
 describe("Copy's menu prices what the copy gives", () => {
   it.each(["picture", "printed", "text", "image"] as const)("%s: the menu's cost is the copied picture and text", async (output) => {
-    // The picture's real size: its cuts stacked, as picture() stacks them.
+    // The picture's real size: its cuts packed, as picture() packs them.
     if (output !== "text")
       vi.mocked(picture).mockImplementationOnce(async (cuts, strip) => ({
       blob: new Blob(["png"], { type: "image/png" }),

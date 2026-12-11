@@ -82,7 +82,7 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
     copy: () => flow.copy(),
     copyAs: (o) => flow.copyAs(o),
     preview: () => void flow.preview(),
-    clearAfterCopy: (on) => update(() => (state.clearAfterCopy = on)),
+    option: (name, on) => update(() => (state[name] = on)),
     estimate: () => flow.estimate(),
     close,
     keepPlace: (p) => savePlace(site, p),
@@ -118,7 +118,7 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
     asked = true;
     void keeper.restore((marks) => update(() => (state.marks = marks)), hooks.replay);
     void loadPlace(site).then((p) => p && bar.setPlace(p));
-    void restoreChoices(() => ({ ...state, dir: bar.dir() }), { output: setOutput, tool: setTool, dir: bar.setDir });
+    void restoreChoices(() => ({ ...state, dir: bar.dir() }), { output: setOutput, tool: setTool, dir: bar.setDir, guide: (on) => update(() => (state.guide = on)) });
   };
   function update(change: () => void) {
     change();

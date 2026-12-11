@@ -5,7 +5,7 @@
 
 import { type Size, imageTokens } from "../shared/geometry";
 import type { Output } from "../shared/output";
-import { type Region, stackRegions } from "./layout";
+import { type Region, packRegions } from "./layout";
 import { STRIP, wrapLines } from "./strip";
 
 /** The strip's monospace width per character at 14 px. */
@@ -18,27 +18,35 @@ export const textTokens = (text: string) => Math.ceil(text.length / 3.3);
 /** What a copy costs the agent: its picture and its text, each part that is there. */
 export const tokensOf = (image: Size | null, text: string) => (image ? imageTokens(image) : 0) + textTokens(text);
 
-/** A picture's size: the regions stacked, with the strip text under them when given. */
+/** A picture's size: the regions packed, with the strip text under them when given. */
 export function pictureSize(regions: readonly Region[], strip: string | null): Size {
   const lines = (width: number) => (strip ? wrapLines(strip, Math.floor((width - 2 * STRIP.pad) / CHAR_PX)).length : 0);
-  const stack = stackRegions(regions, strip === null ? null : lines);
-  return { w: stack.width, h: stack.height };
+  const packed = packRegions(regions, strip === null ? null : lines);
+  return { w: packed.width, h: packed.height };
 }
 
 /** The bundle's texts: the full form and the full form beside a picture that prints the task,
  *  each naming the size of the picture it goes with; the compact form copied alone, and the
  *  compact form printed on a picture. */
-export type Texts = { full: (image: Size | null) => string; beside: (image: Size | null) => string; compact: string; strip: string };
+export type Texts = {
+  full: (image: Size | null) => string;
+  beside: (image: Size | null) => string;
+  compact: string;
+  strip: string;
+  /** The line Picture + text and Picture only print when their words are not on them (bundle/lost.ts). */
+  lost?: { picture: string | null; image: string | null };
+};
 
 /** Each output's cost: every part it puts on the clipboard, the picture and the text alike. */
 export function costsOf(regions: readonly Region[] | null, texts: Texts): Costs {
   const sizeOf = (strip: string | null) => (regions ? pictureSize(regions, strip) : null);
-  const bare = sizeOf(null);
+  const withText = sizeOf(texts.lost?.picture ?? null);
+  const alone = sizeOf(texts.lost?.image ?? null);
   const printed = sizeOf(texts.strip);
   return {
-    picture: tokensOf(bare, texts.full(bare)),
+    picture: tokensOf(withText, texts.full(withText)),
     text: tokensOf(null, texts.compact),
-    image: tokensOf(bare, ""),
+    image: tokensOf(alone, ""),
     printed: tokensOf(printed, texts.beside(printed)),
   };
 }

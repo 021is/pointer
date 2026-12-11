@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatBundle, formatCrop } from "../src/bundle/format";
 import { cropInfos, shownIn } from "../src/capture/copy";
-import { BUDGET, GAP, stackRegions } from "../src/capture/layout";
+import { BUDGET, GAP, packRegions } from "../src/capture/layout";
 import { STRIP, stripHeight } from "../src/capture/strip";
 import { FRAME_TAB as TAB } from "../src/marks/svg";
 import { type Crop, cropLabel } from "../src/marks/types";
@@ -34,40 +34,40 @@ describe("sceneFrames", () => {
   });
 });
 
-describe("stackRegions: several frames in one picture", () => {
-  it("stacks frames with a letter tab above each and a gap between", () => {
-    const stack = stackRegions(
+describe("packRegions: several frames in one picture", () => {
+  it("a 300×100 and a 500×50 frame stay in one column, 500 wide, a letter tab above each and a gap between", () => {
+    const packed = packRegions(
       [
         { label: "A", rect: { x: 0, y: 0, w: 300, h: 100 } },
         { label: "B", rect: { x: 0, y: 0, w: 500, h: 50 } },
       ],
       null,
     );
-    expect(stack.placed.map((p) => p.top)).toEqual([TAB, TAB + 100 + GAP + TAB]);
-    expect(stack.bottom).toBe(TAB + 100 + GAP + TAB + 50);
-    expect(stack.width).toBe(500);
+    expect(packed.placed.map((p) => p.top)).toEqual([TAB, TAB + 100 + GAP + TAB]);
+    expect(packed.bottom).toBe(TAB + 100 + GAP + TAB + 50);
+    expect(packed.width).toBe(500);
   });
 
   it("the auto crop has no tab, and a strip makes the picture at least its minimum width", () => {
-    const stack = stackRegions([{ label: null, rect: { x: 0, y: 0, w: 300, h: 100 } }], () => 3);
-    expect(stack.placed[0]?.top).toBe(0);
-    expect(stack.width).toBe(STRIP.minWidth);
-    expect(stack.height).toBe(100 + stripHeight(3));
+    const packed = packRegions([{ label: null, rect: { x: 0, y: 0, w: 300, h: 100 } }], () => 3);
+    expect(packed.placed[0]?.top).toBe(0);
+    expect(packed.width).toBe(STRIP.minWidth);
+    expect(packed.height).toBe(100 + stripHeight(3));
   });
 
   it("shrinks the frames, never the text, until Claude reads it at full size", () => {
     // Edvard's paste: three tall frames + a long strip came out 720×3572, which Claude scales down.
     const tall = (label: string, h: number) => ({ label, rect: { x: 0, y: 0, w: 428, h } });
-    const stack = stackRegions([tall("A", 772), tall("B", 40), tall("C", 712)], () => 30);
-    expect(stack.height - stack.bottom).toBe(stripHeight(30));
-    expect(stack.height).toBeLessThanOrEqual(BUDGET.edge);
-    expect(stack.width * stack.height).toBeLessThanOrEqual(BUDGET.area);
-    expect(stack.placed[0]?.size.h).toBeLessThan(772);
+    const packed = packRegions([tall("A", 772), tall("B", 40), tall("C", 712)], () => 30);
+    expect(packed.height - packed.bottom).toBe(stripHeight(30));
+    expect(packed.height).toBeLessThanOrEqual(BUDGET.edge);
+    expect(packed.width * packed.height).toBeLessThanOrEqual(BUDGET.area);
+    expect(packed.placed[0]?.size.h).toBeLessThan(772);
   });
 
   it("leaves a picture that already fits at full size", () => {
-    const stack = stackRegions([{ label: null, rect: { x: 0, y: 0, w: 600, h: 400 } }], () => 10);
-    expect(stack.placed[0]?.size).toEqual({ w: 600, h: 400 });
+    const packed = packRegions([{ label: null, rect: { x: 0, y: 0, w: 600, h: 400 } }], () => 10);
+    expect(packed.placed[0]?.size).toEqual({ w: 600, h: 400 });
   });
 });
 

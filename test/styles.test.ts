@@ -14,7 +14,7 @@ const { pressStyles, stylesLook } = await import("../src/ui/styles");
 let said: string[];
 let root: ShadowRoot;
 const panelEl = () => root.querySelector(".panel") as HTMLElement;
-const pin = (el: Element): Pin => ({ kind: "pick", color: "red", el, at: { x: 0, y: 0 }, note: "" });
+const pin = (el: Element): Pin => ({ kind: "pick", color: "red", el, at: { x: 0, y: 0 }, anchor: null, note: "" });
 const name = (el: Element) => el.className;
 
 function setup() {

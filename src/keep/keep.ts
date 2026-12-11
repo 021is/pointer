@@ -4,10 +4,11 @@
 // chrome.storage.session: in memory, for this tab and page only, gone when Chrome closes, never
 // synced, never sent anywhere.
 
+import { cornerOf } from "../marks/follow";
 import type { Mark, Pasted, Pin } from "../marks/types";
 import { loadLucide } from "../icons/data";
 import type { ElementEdits } from "../panel/edits";
-import { selectorOf, shortName, viewRect } from "../pick/describe";
+import { liveLayout, selectorOf, shortName, viewRect } from "../pick/describe";
 import type { KeepReply, KeepRequest } from "../shared/messages";
 import { isSaved } from "./check";
 import {
@@ -146,6 +147,7 @@ export function createKeeper(host: KeepHost) {
         image: (src) => Object.assign(new Image(), { src, draggable: false }),
         iconSvg: (name) => lucide?.svg[name] ?? null,
         page: document.body,
+        corner: (el) => cornerOf(el, liveLayout()),
       });
     } catch (err) {
       warn(`Your marks from before the reload could not be read: ${err instanceof Error ? err.message : String(err)}.`);

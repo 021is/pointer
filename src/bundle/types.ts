@@ -37,6 +37,19 @@ export type ElementInfo = {
   size: { w: number; h: number };
   /** The key computed styles, already one line (key-styles.ts). */
   style?: string;
+  /** What any page offers to find it by (pick/hooks.ts): `data-testid="join"`, its id when a
+   *  person wrote it, its ARIA role and accessible name, the heading or landmark it sits in. */
+  testId?: string;
+  id?: string;
+  role?: string;
+  name?: string;
+  container?: string;
+  /** Which one of several alike rows or cards (pick/which.ts): `2nd of 3 in "Upcoming events"`. */
+  which?: string;
+  /** Reach: how many alike (same tag and classes) the page shows, 2 or more (pick/which.ts). */
+  alike?: number;
+  /** Its own state in words (pick/page-state.ts): "disabled", "selected, open". */
+  state?: string;
 };
 
 type PinBaseInfo = {
@@ -87,6 +100,10 @@ export type Bundle = {
   drawings: DrawingSummary;
   /** The picture's size in pixels, or null when the bundle is text only. */
   image: { w: number; h: number } | null;
+  /** The page's state when copied (pick/page-state.ts): its theme, a dialog or menu left open. */
+  page?: string[];
+  /** Print "how to read a Pointer copy" under the task (shared/guide.ts). */
+  guide?: boolean;
 };
 
 export type ShapeNote = { n: number; kind: "box" | "ellipse"; note: string };

@@ -18,7 +18,7 @@ import { type Laid, Relayout, fitRow, relayout, rowCandidates, seenPart } from "
 import { type IconName, icon } from "./icons";
 import type { Costs } from "../capture/estimate";
 import { DEFAULT_OUTPUT, type Output } from "../shared/output";
-import { type State, type Tool, pictureOnly } from "./state";
+import { type CopyOption, type State, type Tool, pictureOnly } from "./state";
 import { type DrawEntry, createDrawMenu } from "./draw-menu";
 import { REDO_KEY, UNDO_KEY } from "./history";
 import { type Parts, createLayout } from "./layout";
@@ -39,7 +39,8 @@ export type BarActions = {
   copy: () => void;
   copyAs: (o: Output) => void;
   preview: () => void;
-  clearAfterCopy: (on: boolean) => void;
+  /** Copy's on/off rows: clear after copy, the reading guide. */
+  option: (name: CopyOption, on: boolean) => void;
   estimate: () => Promise<Costs>;
   close: () => void;
   /** The bar was moved, turned or put back: keep its place for the site (keep/place-ask.ts). */
@@ -175,7 +176,7 @@ export function createToolbar(act: BarActions): Toolbar {
     caret: button(null, "Choose what Copy gives, see its cost, preview it", "", () => menu.toggle(), "▾"),
     copyAs: act.copyAs,
     preview: act.preview,
-    clearAfterCopy: act.clearAfterCopy,
+    option: act.option,
     estimate: act.estimate,
   });
   // Picture lights for both picture outputs; the Copy menu tells Picture + text from Picture only.

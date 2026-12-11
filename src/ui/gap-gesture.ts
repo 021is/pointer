@@ -3,8 +3,9 @@
 // takes "smaller", "bigger" or a target. A numbered mark like a pick: [n] gap: 24px between …
 
 import { measureGap, midpoint, shiftLine } from "../draw/gap";
+import { cornerOf } from "../marks/follow";
 import type { GapLine, Pin } from "../marks/types";
-import { viewRect } from "../pick/describe";
+import { liveLayout, viewRect } from "../pick/describe";
 import { elementAt } from "../pick/walk";
 import type { Point } from "../shared/geometry";
 import { openBubble } from "./bubble";
@@ -58,7 +59,8 @@ export function gapGesture(h: GapHost) {
         const answer = measureGap(viewRect(a), viewRect(b), startView, endView);
         if (answer.kind === "none") return h.say(`Gap: ${answer.why}.`, "error");
         const line = shiftLine(answer.line, scrollX, scrollY);
-        const pin: Pin = { kind: "gap", color: state.color, el: a, other: b, line, at: gapBadge(line), note: "" };
+        const anchor = cornerOf(a, liveLayout());
+        const pin: Pin = { kind: "gap", color: state.color, el: a, other: b, line, at: gapBadge(line), anchor, note: "" };
         update(() => state.marks.push(pin));
         void askNote(pin);
       },

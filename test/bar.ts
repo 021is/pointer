@@ -22,7 +22,7 @@ export function makeBar(spies: Partial<BarActions> = {}): Toolbar {
     copy: noop,
     copyAs: noop,
     preview: noop,
-    clearAfterCopy: noop,
+    option: noop,
     estimate: async () => ({ picture: 0, text: 0, image: 0, printed: 0 }),
     close: noop,
     keepPlace: noop,

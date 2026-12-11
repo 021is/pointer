@@ -31,6 +31,9 @@ type PinBase = {
   el: Element;
   /** Page coordinates of the badge; a pick's badge follows its element instead. */
   at: Point;
+  /** Where its element's top-left corner was on the page when `at` was set (null: not laid out
+   *  then): the pin is drawn as far from `at` as the element has moved since (follow.ts). */
+  anchor: Point | null;
   note: string;
 };
 
@@ -43,7 +46,7 @@ export type Pin =
 
 /**
  * A frame for the picture: a component (its box, followed live) or a dragged rectangle (page
- * coordinates). With frames, the picture is exactly the frames, stacked, labelled A, B, C.
+ * coordinates). With frames, the picture is exactly the frames, packed (capture/layout.ts), labelled A, B, C.
  */
 export type Crop = { kind: "crop"; el: Element | null; rect: Rect };
 

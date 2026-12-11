@@ -6,7 +6,7 @@
 import { FRAME_TAB, renderSvg } from "../marks/svg";
 import { type Rect, type Size, toImagePixels } from "../shared/geometry";
 import type { CaptureReply, CaptureRequest } from "../shared/messages";
-import { stackRegions } from "./layout";
+import { type Placed, packRegions } from "./layout";
 import type { Cut } from "./shots";
 import { STRIP, wrapLines } from "./strip";
 
@@ -47,12 +47,12 @@ function drawPasted(ctx: CanvasRenderingContext2D, pasted: readonly Laid[], regi
 }
 
 /** One cut drawn at its place: its part of its screenshot, its pasted images, its marks. */
-async function drawCut(ctx: CanvasRenderingContext2D, cut: Cut, size: Size, top: number, tab: number) {
+async function drawCut(ctx: CanvasRenderingContext2D, cut: Cut, { size, left, top, tab }: Placed) {
   const { shot, region, scene, pasted } = cut;
   const ratio = shot.naturalWidth / window.innerWidth;
   const src = toImagePixels(region.rect, ratio, { w: shot.naturalWidth, h: shot.naturalHeight });
-  ctx.drawImage(shot, src.x, src.y, src.w, src.h, 0, top, size.w, size.h);
-  drawPasted(ctx, pasted, region.rect, { x: 0, y: top, ...size });
+  ctx.drawImage(shot, src.x, src.y, src.w, src.h, left, top, size.w, size.h);
+  drawPasted(ctx, pasted, region.rect, { x: left, y: top, ...size });
   // One renderer: the marks and, for a frame, its outline and letter tab come from svg.ts, the
   // view reaching FRAME_TAB above the region so the tab lands in its band.
   const r = region.rect;
@@ -61,11 +61,11 @@ async function drawCut(ctx: CanvasRenderingContext2D, cut: Cut, size: Size, top:
   const frames = region.label ? [{ label: region.label, rect: r }] : [];
   const svg = renderSvg({ ...scene, frames }, view);
   const marks = await load(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`);
-  ctx.drawImage(marks, 0, top - tab, size.w, size.h + tab);
+  ctx.drawImage(marks, left, top - tab, size.w, size.h + tab);
 }
 
 /**
- * The picture: each cut (the crop frames A, B …, or the parts around the marks) stacked, each from
+ * The picture: each cut (the crop frames A, B …, or the parts around the marks) packed, each from
  * its own screenshot with its marks on it as they lay there, a letter tab above each frame, and
  * `strip` (the bundle's text), when given, printed under it all.
  */
@@ -77,28 +77,28 @@ export async function picture(cuts: readonly Cut[], strip: string | null): Promi
   ctx.font = STRIP.font;
   const charWidth = ctx.measureText("M").width;
   const wrap = (width: number) => (strip ? wrapLines(strip, Math.floor((width - 2 * STRIP.pad) / charWidth)) : []);
-  const stack = stackRegions(
+  const packed = packRegions(
     cuts.map((c) => c.region),
     strip === null ? null : (width) => wrap(width).length,
   );
-  const lines = wrap(stack.width);
-  canvas.width = stack.width;
-  canvas.height = stack.height;
+  const lines = wrap(packed.width);
+  canvas.width = packed.width;
+  canvas.height = packed.height;
   ctx.fillStyle = STRIP.paper;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
 
   ctx.imageSmoothingQuality = "high";
-  // stackRegions places one region per cut, in their order.
+  // packRegions places one region per cut, in their order.
   for (const [i, cut] of cuts.entries()) {
-    const placed = stack.placed[i];
-    if (placed) await drawCut(ctx, cut, placed.size, placed.top, placed.tab);
+    const placed = packed.placed[i];
+    if (placed) await drawCut(ctx, cut, placed);
   }
 
   // Setting the canvas size reset the context: font and colour again, then the lines.
   ctx.font = STRIP.font;
   ctx.fillStyle = STRIP.ink;
   ctx.textBaseline = "top";
-  for (const [i, line] of lines.entries()) ctx.fillText(line, STRIP.pad, stack.bottom + STRIP.pad + i * STRIP.line);
+  for (const [i, line] of lines.entries()) ctx.fillText(line, STRIP.pad, packed.bottom + STRIP.pad + i * STRIP.line);
 
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png"));
   if (!blob) throw new Error("the picture could not be encoded");

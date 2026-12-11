@@ -45,14 +45,14 @@ describe("placing", () => {
   });
 
   it("is found under the mouse for a drag or Delete, and survives a reload", () => {
-    const icon: Mark = { kind: "icon", color: "red", el: document.body, at: { x: 100, y: 100 }, note: "", name: "bell", svg: "<path/>", size: 32 };
+    const icon: Mark = { kind: "icon", color: "red", el: document.body, at: { x: 100, y: 100 }, anchor: null, note: "", name: "bell", svg: "<path/>", size: 32 };
     expect(iconAt([icon], { x: 120, y: 120 })).toBe(icon);
     expect(iconAt([icon], { x: 90, y: 90 })).toBeUndefined();
     const t = { selector: "body", tag: "BODY", label: "body" };
     const saved = toSaved([icon], { target: () => t, editsOf: () => null, imageSrc: () => null });
     // Only the name is kept; the drawing comes back from the bundled data, never from the store.
     expect(JSON.stringify(saved)).not.toContain("<path");
-    const world = { find: () => null, at: () => null, image: () => new Image(), page: document.body };
+    const world = { find: () => null, at: () => null, image: () => new Image(), page: document.body, corner: () => null };
     const back = fromSaved(JSON.parse(JSON.stringify(saved)), { ...world, iconSvg: (n: string) => data.svg[n] ?? null });
     expect(back.marks[0]).toMatchObject({ kind: "icon", name: "bell", svg: "<path/>", size: 32, el: document.body });
     expect(back.lost).toEqual([]);
@@ -72,6 +72,6 @@ describe("the output line", () => {
       note: "",
     };
     const b: Bundle = { url: "http://localhost:3300/", viewport: { w: 1, h: 1 }, crops: [], pins: [pin], shapeNotes: [], drawings: { arrows: 0, boxes: 0, ellipses: 0, pens: 0, texts: [], pasted: 0 }, image: null };
-    expect(formatStrip(b, true).split("\n").at(-1)).toBe("[6] icon: lucide calendar-heart on EventCard (src/EventCard.tsx:27)");
+    expect(formatStrip(b, true).split("\n").slice(-2)).toEqual(["[6] icon lucide calendar-heart laid here", "   find: EventCard src/EventCard.tsx:27"]);
   });
 });

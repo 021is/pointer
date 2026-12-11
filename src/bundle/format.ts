@@ -1,8 +1,10 @@
 // The bundle as the agent reads it: short markdown lines, no JSON (fewer tokens, same meaning).
 // Every line earns its place: what is unknown says why, what is empty is left out.
 
-import { imageTokens } from "../shared/geometry";
-import type { Bundle, ComponentInfo, CropInfo, CropShown, DrawingSummary, ElementInfo, PinInfo, ShapeNote, Source } from "./types";
+import { GUIDE_TEXT } from "../shared/guide";
+import { clip } from "../shared/text";
+import { findLine, findParts, formatSource } from "./find";
+import type { Bundle, CropInfo, CropShown, DrawingSummary, PinInfo, ShapeNote } from "./types";
 
 /** A parameter one of whose name's parts is one of these words may carry a credential: its value is
  *  hidden, the name stays. A name's parts are split at `_`, `-`, `.` and camelCase, in any case:
@@ -79,16 +81,6 @@ export function safeUrl(href: string): string {
 const TEXT_MAX = 80;
 const CLASS_MAX = 160;
 
-export function clip(s: string, max: number): string {
-  const flat = s.replace(/\s+/g, " ").trim();
-  return flat.length <= max ? flat : `${flat.slice(0, max - 1)}…`;
-}
-
-export function formatSource(s: Source): string {
-  if (s.line === undefined) return s.file;
-  return s.column === undefined ? `${s.file}:${s.line}` : `${s.file}:${s.line}:${s.column}`;
-}
-
 const plural = (count: number, one: string, many = `${one}s`) =>
   `${count} ${count === 1 ? one : many}`;
 
@@ -104,52 +96,46 @@ export function formatDrawings(d: DrawingSummary): string | null {
   return parts.length ? `drawn: ${parts.join(", ")}` : null;
 }
 
-/** Who and where, on one line: "EventCard (src/…/EventCard.tsx:27)", or its selector with no file. */
-function named(component: ComponentInfo, el: ElementInfo): string {
-  const w = component.where;
-  const where = w.kind === "found" ? formatSource(w.source) + (w.usedAt ? `, in ${fileOnly(w.usedAt)}` : "") : el.selector;
-  return `${component.chain[0] ?? el.tag} (${where})`;
-}
-
 /**
  * What an idea asks, the same words every time, said once in the task line however many ideas
  * there are; each idea's own line keeps "idea?", which the rule that answers it keys on
  * (021is/code-rules PRINCIPLES § Messages from Pointer).
  */
 export const IDEA_ASK =
-  "An idea? [n] is a question, not a change: answer it as a UI/UX expert and design critic (what's wrong here and why, then 2–3 fixes, your recommendation first) and build nothing for it until the user picks.";
+  "Idea?: critique as a UI/UX expert, 2–3 fixes, build nothing until the user picks.";
 
-/** An idea and a gap are one line each, in the full form and the compact one alike. */
-function oneLine(p: PinInfo): string | null {
-  const note = p.note.trim();
+/** The user's words, as they wrote them, on one line. */
+const said = (note: string) => (note.trim() ? `"${note.trim().replace(/\s*\n\s*/g, " / ")}"` : "");
+
+/** A mark's first line: its number, then the user's words; what kind of mark it is, short. */
+function headOf(p: PinInfo): string {
+  const words = said(p.note);
+  const after = words ? `: ${words}` : "";
   switch (p.kind) {
     case "idea":
-      return `[${p.n}] idea? ${named(p.component, p.el)}${note ? ` · your thought: "${note}"` : ""}`;
+      return `[${p.n}] idea?${words ? ` ${words}` : " (no thought written: say what you would change here)"}`;
     case "gap":
-      return `[${p.n}] gap: ${p.px}px between ${named(p.component, p.el)} and ${named(p.other.component, p.other.el)}${note ? `; note: ${note}` : ""}`;
+      return `[${p.n}] gap ${p.px}px${after}`;
     case "icon":
-      return `[${p.n}] icon: lucide ${p.name} on ${named(p.component, p.el)}${note ? `; note: ${note}` : ""}`;
+      return `[${p.n}] icon lucide ${p.name} laid here${after}`;
     case "pick":
     case "comment":
-      return null;
+      return `[${p.n}] ${p.kind}${after}`;
   }
 }
 
+/** What follows the head in both forms: where it is, and a gap's other end. */
+function whereLines(p: PinInfo, full: boolean): string[] {
+  const lines = [findLine(p.component, p.el, full)];
+  if (p.kind === "gap") lines.push(`   to: ${findParts(p.other.component, p.other.el, full).join(" · ")}`);
+  return lines;
+}
+
 function formatPin(p: PinInfo): string[] {
-  const line = oneLine(p);
-  if (line) return [line];
-  const c = p.component;
-  const who = c.chain.length ? c.chain.join(" ← ") : p.el.tag;
-  const lines = [`[${p.n}] ${p.kind} · ${who}`];
-  const w = c.where;
-  if (w.kind === "found") {
-    lines.push(`   file: ${formatSource(w.source)}`);
-    if (w.usedAt) lines.push(`   used at: ${formatSource(w.usedAt)}`);
-  } else if (w.kind === "unknown") {
-    lines.push(`   file: unknown (${w.why})`);
-  }
-  const text = p.el.text ? ` "${clip(p.el.text, TEXT_MAX)}"` : "";
-  lines.push(`   el: ${p.el.selector}${text} · ${p.el.size.w}×${p.el.size.h}`);
+  const lines = [headOf(p), ...whereLines(p, true)];
+  const w = p.component.where;
+  if (w.kind === "unknown") lines.push(`   file: unknown (${w.why})`);
+  lines.push(`   size: ${p.el.size.w}×${p.el.size.h}`);
   if (w.kind !== "found" && p.el.className) lines.push(`   class: "${clip(p.el.className, CLASS_MAX)}"`);
   // A comment is about its note; the look is a pick's business.
   if (p.el.style && p.kind === "pick") lines.push(`   style: ${p.el.style}`);
@@ -157,7 +143,6 @@ function formatPin(p: PinInfo): string[] {
     lines.push(`   changed: ${p.changes[0]}`);
     for (const change of p.changes.slice(1)) lines.push(`            ${change}`);
   }
-  if (p.note.trim()) lines.push(`   note: ${p.note.trim()}`);
   return lines;
 }
 
@@ -183,28 +168,18 @@ export function formatCrop(c: CropInfo): string {
 function headLine(b: Bundle): string {
   const components = [...b.pins.map((p) => p.component), ...b.crops.flatMap((c) => (c.component ? [c.component] : []))];
   const frameworks = [...new Set(components.map((c) => c.framework))].filter((f) => f !== "none");
-  return [`Pointer · ${b.url} · viewport ${b.viewport.w}×${b.viewport.h}`, ...frameworks].join(" · ");
+  return [`Pointer · ${b.url} · viewport ${b.viewport.w}×${b.viewport.h}`, ...(b.page ?? []), ...frameworks].join(" · ");
 }
 
-const fileOnly = (s: Source): string => formatSource({ ...s, file: s.file.split("/").pop() ?? s.file });
 
 /**
- * A pin in the compact form: who (with the words it shows, so the agent knows which of many
- * buttons was meant even without a picture) and where on one line, then its changes and note.
+ * A pin in the compact form: the user's words first, then where it is (its find line: the words
+ * it shows and the part it sits in tell which of many alike was meant, even without a picture),
+ * then its changes.
  */
 function stripPin(p: PinInfo): string[] {
-  const line = oneLine(p);
-  if (line) return [line];
-  const w = p.component.where;
-  const who = p.component.chain[0] ?? p.el.tag;
-  const text = p.el.text ? ` "${clip(p.el.text, 30)}"` : "";
-  const where =
-    w.kind === "found"
-      ? `${formatSource(w.source)}${w.usedAt ? ` (in ${fileOnly(w.usedAt)})` : ""}`
-      : p.el.selector;
-  const lines = [`[${p.n}] ${p.kind} · ${who}${text} · ${where}`];
+  const lines = [headOf(p), ...whereLines(p, false)];
   if (p.changes.length) lines.push(`   changed: ${p.changes.join("; ")}`);
-  if (p.note.trim()) lines.push(`   note: ${p.note.trim()}`);
   return lines;
 }
 
@@ -213,7 +188,7 @@ function stripPin(p: PinInfo): string[] {
  * to do with them (Edvard, 2026-11-18: "how to make it easy for any agents to understand so they
  * dont get confused"). Only when something is marked.
  */
-export function task(b: Bundle, onPicture: boolean): string | null {
+export function task(b: Bundle): string | null {
   const numbered = b.pins.length + b.shapeNotes.length;
   if (!numbered && !b.crops.length) return null;
   // Only frames, no pins: the parts of the screen and what is drawn on them are the request.
@@ -221,14 +196,17 @@ export function task(b: Bundle, onPicture: boolean): string | null {
     const where = b.crops.some((c) => c.component?.where.kind === "found") ? " (a crop's file:line, when given, is where it is written)" : "";
     return `Task: the user framed these parts of the page (crop A, B…) and marked them up on the picture${where}. Read each crop and what is drawn or written on it, make that change in the code, then answer per crop what you did.`;
   }
-  const numbers = onPicture ? " (its number is on the picture)" : "";
-  // A page without a dev build gives no files: then the element is found by what it shows.
-  const components = [...b.pins.map((p) => p.component), ...b.crops.flatMap((c) => (c.component ? [c.component] : []))];
-  const find = components.some((c) => c.where.kind === "found")
-    ? "open the file at that line ((in X) = where that component is used)"
-    : "find the element in the code by its quoted text, selector and class";
+  // One line (S71 item 8): how to read the rest is the guide's (shared/guide.ts), switched off once
+  // a chat has it. The check (item 7): the same size and theme the user saw.
   const ideas = b.pins.some((p) => p.kind === "idea") ? ` ${IDEA_ASK}` : "";
-  return `Task: the user marked these elements on this page. For each [n]${numbers}: ${find}, do what its note says, and turn "changed" (the user's live CSS edits) into code. Then answer per [n] what you did.${ideas}`;
+  return `Task: do each [n], check it at this size and theme, answer per [n].${ideas}`;
+}
+
+/** The task, then the reading guide when it is on: said once per copy, wherever the task is. */
+function taskLines(b: Bundle): string[] {
+  const how = task(b);
+  if (!how) return [];
+  return b.guide && (b.pins.length || b.shapeNotes.length) ? [how, GUIDE_TEXT] : [how];
 }
 
 /**
@@ -237,9 +215,7 @@ export function task(b: Bundle, onPicture: boolean): string | null {
  * bar's "Text" output. The full form (formatBundle, formatBeside) keeps every detail.
  */
 export function formatStrip(b: Bundle, onPicture: boolean): string {
-  const lines = [headLine(b)];
-  const how = task(b, onPicture);
-  if (how) lines.push(how);
+  const lines = [headLine(b), ...taskLines(b)];
   lines.push(...b.crops.map(formatCrop));
   // Without the picture, shapes mean nothing; words typed on the page still do.
   const shown = onPicture ? b.drawings : { arrows: 0, boxes: 0, ellipses: 0, pens: 0, texts: b.drawings.texts, pasted: 0 };
@@ -254,20 +230,14 @@ export function formatStrip(b: Bundle, onPicture: boolean): string {
 export const shapeNoteLine = (s: ShapeNote) => `[${s.n}] ${s.kind}: ${s.note.replace(/\s*\n\s*/g, "; ")}`;
 
 /** The full form, with the task. */
-export const formatBundle = (b: Bundle): string => fullForm(b, task(b, b.image !== null));
+export const formatBundle = (b: Bundle): string => fullForm(b, taskLines(b));
 
 /** The full form beside a picture that already prints the task (Picture with text on it): the
  *  task is said once per copy, on the picture. */
-export const formatBeside = (b: Bundle): string => fullForm(b, null);
+export const formatBeside = (b: Bundle): string => fullForm(b, []);
 
-function fullForm(b: Bundle, how: string | null): string {
-  const lines = [headLine(b)];
-  if (how) lines.push(how);
-  if (b.image) {
-    lines.push(
-      `image: ${b.image.w}×${b.image.h} (≈${imageTokens(b.image)} tokens), numbers on it match [n] below`,
-    );
-  }
+function fullForm(b: Bundle, how: string[]): string {
+  const lines = [headLine(b), ...how];
   for (const crop of b.crops) lines.push(formatCrop(crop));
   const drawn = formatDrawings(b.drawings);
   if (drawn) lines.push(drawn);

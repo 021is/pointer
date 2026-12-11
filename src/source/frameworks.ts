@@ -42,7 +42,10 @@ function reactFiber(el: Element): Loose | null {
   return null;
 }
 
-const NO_DEV_INFO: Found = { kind: "note", note: "no dev info on the element (production build?)" };
+/** Files that cannot hold JSX. */
+const NO_JSX = /\.[cm]?ts$/;
+
+const NO_DEV_INFO: Found ={ kind: "note", note: "no dev info on the element (production build?)" };
 
 /** Where one fiber's JSX was written: React ≤18's _debugSource, or React 19's _debugStack. */
 async function fiberSource(fiber: Loose): Promise<Found> {
@@ -58,7 +61,9 @@ async function fiberSource(fiber: Loose): Promise<Found> {
   let note = "written inside a dependency";
   for (const frame of appFrames(parseStack(stack)).slice(0, 6)) {
     const found = await resolveFrame(frame);
-    if (found.kind === "source" && !isDependency(found.source.file)) return found;
+    // A TypeScript file with no JSX in it never wrote an element: a helper on the way, or a map
+    // that points elsewhere (both sent agents to the wrong file); the next frame is the render.
+    if (found.kind === "source" && !isDependency(found.source.file) && !NO_JSX.test(found.source.file)) return found;
     if (found.kind === "note") note = found.note;
   }
   return { kind: "note", note };

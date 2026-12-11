@@ -119,12 +119,14 @@ describe("formatStrip: the compact lines under the picture", () => {
   it("keeps who, where, the changes and the note; no selector, style or class when the file is known", () => {
     expect(formatStrip(bundle, false).split("\n")).toEqual([
       "Pointer · https://app.example.com/dance · viewport 1440×788 · react",
-      'Task: the user marked these elements on this page. For each [n]: open the file at that line ((in X) = where that component is used), do what its note says, and turn "changed" (the user\'s live CSS edits) into code. Then answer per [n] what you did.',
-      '[7] pick · IconLine "Nov 13 – 22" · src/feature/dance/list/ui/EventCard.tsx:190 (in EventRows.tsx:32)',
+      "Task: do each [n], check it at this size and theme, answer per [n].",
+      '[7] pick: "make it lighter"',
+      '   find: IconLine src/feature/dance/list/ui/EventCard.tsx:190, used in EventRows.tsx:32 · words "Nov 13 – 22"',
       "   changed: gap 6px → 8px; font-style normal → italic",
-      "   note: make it lighter",
-      '[8] pick · IconLine "Nov 13 – 22" · src/feature/dance/list/ui/EventCard.tsx:190 (in EventRows.tsx:32)',
-      '[9] pick · span "Nov 13 – 22" · span.truncate',
+      "[8] pick",
+      '   find: IconLine src/feature/dance/list/ui/EventCard.tsx:190, used in EventRows.tsx:32 · words "Nov 13 – 22"',
+      "[9] pick",
+      '   find: words "Nov 13 – 22" · css span.truncate',
     ]);
   });
 });

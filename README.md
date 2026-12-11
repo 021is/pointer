@@ -158,9 +158,10 @@ machine only).
 Every copy says its `Task:` line once, so any agent knows what the numbers, files and changes
 mean and what to do with them. The picture is cut to your marks at one pixel per CSS pixel (a
 Retina screen is brought down), each part with a small margin: marks far apart become separate
-parts, stacked, so the page between them is not in the picture. It stays within what Claude reads
-at full size (≤ 1568 px a side, ≤ 1.15 MP). When it would not fit, the frames shrink, never the
-text.
+parts, so the page between them is not in the picture. The parts are packed with the least empty
+room: under each other, side by side in rows, or in two or three columns, whichever leaves the
+least, each frame keeping its letter. It stays within what Claude reads at full size (≤ 1568 px a
+side, ≤ 1.15 MP). When it would not fit, the frames shrink, never the text, and never grow.
 
 ## Where the file and line come from
 

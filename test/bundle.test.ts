@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clip, formatBundle, formatDrawings } from "../src/bundle/format";
+import { formatBundle, formatDrawings } from "../src/bundle/format";
+import { clip } from "../src/shared/text";
 import { firstFamily, keyStyles, toHex } from "../src/bundle/key-styles";
 import type { Bundle, PinInfo } from "../src/bundle/types";
 
@@ -51,21 +52,19 @@ describe("formatBundle", () => {
     expect(formatBundle(bundle)).toBe(
       [
         "Pointer · https://app.example.com/events/42 · viewport 1280×800 · react",
-        'Task: the user marked these elements on this page. For each [n] (its number is on the picture): open the file at that line ((in X) = where that component is used), do what its note says, and turn "changed" (the user\'s live CSS edits) into code. Then answer per [n] what you did.',
-        "image: 640×380 (≈325 tokens), numbers on it match [n] below",
+        "Task: do each [n], check it at this size and theme, answer per [n].",
         'drawn: 1 arrow, 2 boxes, text "bigger"',
-        "[1] pick · ProfileCard ← EventList ← EventsPage",
-        "   file: src/feature/profile/ProfileCard.tsx:24",
-        '   el: div.card "Anna Müller · 3 events" · 320×180',
+        '[1] pick: "more air above the name"',
+        '   find: ProfileCard src/feature/profile/ProfileCard.tsx:24 · words "Anna Müller · 3 events" · css div.card',
+        "   size: 320×180",
         "   style: font 15px/21px Inter 600 · color #1a1a2e",
         "   changed: font-size 15px → 17px",
         "            color #1a1a2e → #5b3df5",
-        "   note: more air above the name",
-        "[2] comment · JoinButton",
+        '[2] comment: "full width on mobile"',
+        '   find: component JoinButton · words "Join event" · css button.btn',
         "   file: unknown (no source map for page.js)",
-        '   el: button.btn "Join event" · 96×40',
+        "   size: 96×40",
         '   class: "btn w-auto"',
-        "   note: full width on mobile",
       ].join("\n"),
     );
   });
@@ -74,30 +73,33 @@ describe("formatBundle", () => {
     const text = formatBundle({ ...bundle, pins: [pick], image: null, drawings: { arrows: 0, boxes: 0, ellipses: 0, pens: 0, texts: [], pasted: 0 } });
     expect(text).not.toContain("image:");
     expect(text).not.toContain("drawn:");
-    expect(text.split("\n")).toHaveLength(9);
+    // Pointer, Task, the head with the user's words, find, size, style, two changes.
+    expect(text.split("\n")).toHaveLength(8);
     expect(text.split("\n")[1]).not.toContain("picture");
   });
 
-  it("tells the agent to find elements by their text when the page gave no files", () => {
+  it("with no files from the page, each mark is found by what it shows, the guide says where words live", () => {
     const plain: PinInfo = { ...comment, component: { framework: "none", chain: [], where: { kind: "silent" } } };
-    const task = formatBundle({ ...bundle, pins: [plain], image: null }).split("\n")[1];
-    expect(task).toContain("find the element in the code by its quoted text, selector and class");
-    expect(task).not.toContain("open the file");
+    const lines = formatBundle({ ...bundle, pins: [plain], image: null, guide: true }).split("\n");
+    expect(lines[2]).toContain("words to search (then translation files)");
+    const off = formatBundle({ ...bundle, pins: [plain], image: null }).split("\n");
+    expect(off[3]).toBe('[2] comment: "full width on mobile"');
+    expect(off[4]).toBe('   find: words "Join event" · css button.btn');
   });
 
   it("has no Task line when nothing is marked (a plain screenshot)", () => {
-    expect(formatBundle({ ...bundle, pins: [] }).split("\n")[1]).toMatch(/^image:/);
+    expect(formatBundle({ ...bundle, pins: [] }).split("\n")[1]).toMatch(/^drawn:/);
   });
 
   it("names no framework when the page has none and falls back to the tag", () => {
     const plain: PinInfo = { ...comment, component: { framework: "none", chain: [], where: { kind: "silent" } } };
     const text = formatBundle({ ...bundle, pins: [plain], image: null });
     expect(text.split("\n")[0]).toBe("Pointer · https://app.example.com/events/42 · viewport 1280×800");
-    expect(text).toContain("[2] comment · button");
+    expect(text).toContain('[2] comment: "full width on mobile"');
     expect(text.split("\n").slice(2).join("\n")).not.toContain("file:");
   });
 
-  it("says where a shared component is used", () => {
+  it("a shared component: the app's file that uses it first, the shared one after", () => {
     const button: PinInfo = {
       ...comment,
       component: {
@@ -111,10 +113,7 @@ describe("formatBundle", () => {
       },
     };
     const lines = formatBundle({ ...bundle, pins: [button], image: null }).split("\n");
-    expect(lines.slice(4, 6)).toEqual([
-      "   file: src/components/ui/button.tsx:52",
-      "   used at: src/feature/site/menu/FullScreenMenu.tsx:40",
-    ]);
+    expect(lines[4]).toBe('   find: FullScreenMenu src/feature/site/menu/FullScreenMenu.tsx:40 › Button button.tsx:52 · words "Join event" · css button.btn');
   });
 
   it("clips long text with an ellipsis", () => {

@@ -17,8 +17,8 @@ const page = () => {
 const edits = { props: [{ prop: "font-size", before: "14px", change: { kind: "set" as const, value: "18px" } }], removedClasses: [], addedClasses: [] };
 
 function marksOn(els: ReturnType<typeof page>): Mark[] {
-  const pick: Pin = { kind: "pick", color: "red", el: els.join, at: { x: 5, y: 5 }, note: "bigger" };
-  const comment: Pin = { kind: "comment", color: "blue", el: els.lead, at: { x: 40, y: 60 }, note: "less air" };
+  const pick: Pin = { kind: "pick", color: "red", el: els.join, at: { x: 5, y: 5 }, anchor: null, note: "bigger" };
+  const comment: Pin = { kind: "comment", color: "blue", el: els.lead, at: { x: 40, y: 60 }, anchor: { x: 30, y: 50 }, note: "less air" };
   const img = Object.assign(new Image(), { src: "data:image/png;base64,AAAA" });
   const pasted: Pasted = { kind: "image", img, rect: { x: 1, y: 2, w: 30, h: 20 }, opacity: 0.5 };
   return [pick, comment, { kind: "box", color: "red", rect: { x: 0, y: 0, w: 9, h: 9 } }, { kind: "crop", el: null, rect: { x: 1, y: 1, w: 50, h: 50 } }, pasted];
@@ -32,6 +32,7 @@ const world = {
 const restoreWorld = {
   find,
   at: () => null,
+  corner: () => ({ x: 1, y: 2 }),
   image: (src: string) => Object.assign(new Image(), { src }),
   iconSvg: () => null,
   page: document.body,
@@ -49,9 +50,21 @@ describe("save and restore", () => {
     expect(back.marks.map((m) => m.kind)).toEqual(["pick", "comment", "box", "crop", "image"]);
     expect((back.marks[0] as Pin).el).toBe(fresh.join);
     expect((back.marks[1] as Pin).note).toBe("less air");
+    // Where each pin's element was when it was placed comes back: it follows that element on.
+    expect((back.marks[0] as Pin).anchor).toBeNull();
+    expect((back.marks[1] as Pin).anchor).toEqual({ x: 30, y: 50 });
     expect(back.replay).toEqual([{ pin: back.marks[0], edits }]);
     expect((back.marks[4] as Pasted).opacity).toBe(0.5);
     expect(restoredMessage(back)).toBe("5 marks are back from before the reload.");
+  });
+
+  it("a pin kept before pins kept their anchor reads it anew; a damaged anchor is refused", () => {
+    const saved = JSON.parse(JSON.stringify(toSaved(marksOn(page()), world)));
+    delete saved.marks[1].anchor;
+    page();
+    expect((fromSaved(saved, restoreWorld).marks[1] as Pin).anchor).toEqual({ x: 1, y: 2 });
+    saved.marks[1].anchor = { x: "1" };
+    expect(fromSaved(saved, restoreWorld).lost).toEqual(["a mark this version of Pointer cannot read"]);
   });
 
   it("a pick whose element is gone is named as lost, never dropped silently", () => {

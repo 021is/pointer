@@ -4,10 +4,12 @@
 // when crops are scrolled out of view, shots.ts).
 
 import { formatBeside, formatBundle, formatStrip, safeUrl } from "../bundle/format";
+import { lostLine } from "../bundle/lost";
 import type { Bundle, ComponentInfo, CropInfo, CropShown, PinInfo } from "../bundle/types";
 import type { Frame } from "../marks/svg";
 import { type Crop, type Pin, cropLabel } from "../marks/types";
 import { describeElement, liveLayout } from "../pick/describe";
+import { pageState } from "../pick/page-state";
 import { type Rect, type Size, cropsFor } from "../shared/geometry";
 import { tabViewport } from "../shared/view";
 import { componentOf } from "../source/client";
@@ -111,7 +113,8 @@ async function dataNow(ctx: CopyContext, shots: Promise<Shots> | null) {
   const drawings = summarize(ctx.state.marks);
   const shapeNotes = shapeNotesOf(ctx.state.marks, pins.length);
   const { w, h } = tabViewport();
-  return (image: CopyResult["image"]): Bundle => ({ url: safeUrl(location.href), viewport: { w, h }, crops, pins, shapeNotes, drawings, image });
+  const page = pageState();
+  return (image: CopyResult["image"]): Bundle => ({ url: safeUrl(location.href), viewport: { w, h }, page, guide: ctx.state.guide, crops, pins, shapeNotes, drawings, image });
 }
 
 /** What each output would cost now, for Copy's menu: every crop counts, as the shots will take it. */
@@ -125,6 +128,7 @@ export async function estimateCosts(ctx: CopyContext): Promise<Costs> {
     beside: (image: Size | null) => formatBeside(d(image)),
     compact: formatStrip(b, false),
     strip: formatStrip(b, true),
+    lost: { picture: lostLine(b, "picture"), image: lostLine(b, "image") },
   };
   return costsOf(regions, texts);
 }
@@ -155,7 +159,8 @@ export function buildBundle(ctx: CopyContext) {
   const image = shots
     ? (async () => {
         const [s, d] = await Promise.all([shots, data]);
-        const pic = await picture(s.cuts, printed ? formatStrip(d(null), true) : null);
+        const strip = printed ? formatStrip(d(null), true) : output === "text" ? null : lostLine(d(null), output);
+        const pic = await picture(s.cuts, strip);
         return { ...pic, note: sweepNote(s) };
       })()
     : null;

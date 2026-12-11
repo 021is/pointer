@@ -48,7 +48,8 @@ function isEdits(v: unknown): boolean {
   );
 }
 
-const isPinish = (m: Record<string, unknown>) => isColor(m.color) && isPoint(m.at) && isStr(m.note) && isTarget(m.target);
+const isAnchor = (v: unknown) => v === undefined || v === null || isPoint(v);
+const isPinish = (m: Record<string, unknown>) => isColor(m.color) && isPoint(m.at) && isAnchor(m.anchor) && isStr(m.note) && isTarget(m.target);
 
 /** The envelope: version 1, and every mark an object with a kind (each is checked as it returns). */
 export function isSaved(value: unknown): value is Saved {

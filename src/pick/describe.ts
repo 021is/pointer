@@ -5,6 +5,9 @@ import type { ElementInfo } from "../bundle/types";
 import { KEY_PROPS, keyStyles } from "../bundle/key-styles";
 import type { Rect } from "../shared/geometry";
 import type { Layout } from "../ui/state";
+import { containerOf, nameOf, roleOf, stableId, testIdOf } from "./hooks";
+import { elementState } from "./page-state";
+import { alikeOnPage, whichOf } from "./which";
 
 const PLAIN_CLASS = /^-?[a-zA-Z_][\w-]*$/;
 const MAX_DEPTH = 5;
@@ -141,5 +144,13 @@ export function describeElement(el: Element): ElementInfo {
     className: className || undefined,
     size: { w: Math.round(rect.w), h: Math.round(rect.h) },
     style: keyStyles(readStyles(el, KEY_PROPS)) || undefined,
+    testId: testIdOf(el),
+    id: stableId(el.id) ? el.id : undefined,
+    role: roleOf(el),
+    name: nameOf(el),
+    container: containerOf(el),
+    which: whichOf(el),
+    alike: alikeOnPage(el),
+    state: elementState(el),
   };
 }
