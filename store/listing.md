@@ -55,7 +55,9 @@ Made by Edvard Grei at 021.
   `chrome.storage.session` (memory only, that tab and page, never synced), and forgets them when
   the user clears them, closes Pointer, closes the tab or closes Chrome. It also keeps where the
   user put its toolbar and which way it is turned, per site (the site's origin only), in the same
-  session memory, for every tab of that site until Chrome closes.
+  session memory, for every tab of that site until Chrome closes. One setting is kept on the
+  user's machine in `chrome.storage.local`: which output Copy gives (one word, like "picture"),
+  so the choice holds on every site and after a restart. Nothing of a page is in it.
 - **Remote code:** No. All code ships in the extension package.
 - **Data usage:** Pointer collects no user data, of any category. Nothing is sent to 021 or to
   anyone. The copy goes only to the user's clipboard. (Tick no data type. Certify all three
@@ -77,7 +79,10 @@ Made by Edvard Grei at 021.
    disk, never synced, gone when you clear them, close Pointer, close the tab or close Chrome.
    Where you put the toolbar and which way it is turned are kept the same way, per site: the
    site's origin (like `https://example.com`, never the page's path or query) and the toolbar's
-   spot and direction, for every tab of that site, gone when you close Chrome.
+   spot and direction, for every tab of that site, gone when you close Chrome. One setting is
+   written on your machine (`chrome.storage.local`, never synced): which output Copy gives, one
+   word, kept until you choose another or remove Pointer. It holds nothing of any page.
 6. Permissions: `activeTab` (the tab you turn it on), `scripting` (to draw the overlay there),
-   `storage` (the session memory of point 5). No host permissions, no remote code.
+   `storage` (the session memory and the one setting of point 5). No host permissions, no remote
+   code.
 7. Contact: the repository's issues, https://github.com/021is/pointer/issues.
