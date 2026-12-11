@@ -128,8 +128,11 @@ export type Toolbar = {
   flash: (message: string) => void;
   /** Esc's first ways out: an open ▾ menu closed, else a narrow bar's sheet; true when one was open. */
   collapse: () => boolean;
-  /** The place kept for this site, loaded when Pointer opens. */
+  /** The spots kept for this site, loaded when Pointer opens. */
   setPlace: (p: BarPlace) => void;
+  /** Which way the bar runs: kept for every site, set when Pointer opens. */
+  dir: () => BarPlace["dir"];
+  setDir: (dir: BarPlace["dir"]) => void;
 };
 
 export function createToolbar(act: BarActions): Toolbar {
@@ -242,6 +245,11 @@ export function createToolbar(act: BarActions): Toolbar {
     collapse: () => menu.close() || draw.close() || colors.close() || compact.collapse(),
     setPlace(p) {
       placer.set(p);
+      arrange();
+    },
+    dir: placer.dir,
+    setDir(dir) {
+      placer.setDir(dir);
       arrange();
     },
     update(s, look) {

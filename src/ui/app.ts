@@ -25,7 +25,7 @@ import { createKeeper } from "../keep/keep";
 import { createIcons, iconAt } from "../icons/icons";
 import { markAt } from "./move";
 import { loadPlace, savePlace } from "../keep/place-ask";
-import { keepOutput, restoreOutput } from "../keep/output-keep";
+import { keepChoices, restoreChoices } from "../keep/choices";
 import { siteOf } from "../shared/messages";
 import type { Output } from "../shared/output";
 import { type State, type Tool, afterPaste, chooseOutput, chooseTool, framedAt, initialState } from "./state";
@@ -107,18 +107,18 @@ export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extens
       marksView.innerHTML = renderSvg(liveScene(state, liveLayout()), { x: 0, y: 0, w: innerWidth, h: innerHeight });
       bar.update(state, stylesLook(lastPick(), hooks.panelFor(), (el) => shortName(el, viewRect(el))));
       keeper.schedule();
-      keepOutput(state.output);
+      keepChoices(state);
     });
   }
 
-  // Kept (keep/), asked for once when Pointer first opens: the marks, the bar's place, Copy's choice.
+  // Kept (keep/), asked for once when Pointer first opens: the marks, the bar's place, the choices.
   const keeper = createKeeper({ marks: () => state.marks, editsOf: (pin) => hooks.editsOf(pin), say });
   let asked = false;
   const restore = () => {
     asked = true;
     void keeper.restore((marks) => update(() => (state.marks = marks)), hooks.replay);
     void loadPlace(site).then((p) => p && bar.setPlace(p));
-    void restoreOutput(() => state.output, setOutput);
+    void restoreChoices(() => ({ ...state, dir: bar.dir() }), { output: setOutput, tool: setTool, dir: bar.setDir });
   };
   function update(change: () => void) {
     change();

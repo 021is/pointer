@@ -82,6 +82,17 @@ describe("the place", () => {
     expect(turned(turned(DOCKED))).toEqual(DOCKED);
   });
 
+  it("takes a site's kept spots but keeps the way, which is kept for every site", () => {
+    const { bar, placer } = makePlacer();
+    placer.setDir("column");
+    placer.set({ dir: "row", wide: { x: 40, y: 40 }, narrow: null });
+    expect(bar.dataset.dir).toBe("column");
+    expect(bar.style.left).toBe("40px");
+    placer.setDir("row");
+    expect(bar.dataset.dir).toBe("row");
+    expect(bar.style.left).toBe("40px");
+  });
+
   it("clamps a kept spot from a wider screen into this one", () => {
     const { bar, placer } = makePlacer();
     placer.set({ dir: "row", wide: { x: 3000, y: 2000 }, narrow: null });
