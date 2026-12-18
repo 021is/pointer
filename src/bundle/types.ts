@@ -1,7 +1,11 @@
 // What the agent gets, as data. format.ts turns it into the few lines that are pasted.
 
-/** Where the code is, when the page's dev build tells us. */
-export type Source = { file: string; line?: number; column?: number };
+/**
+ * Where the code is, when the page's dev build tells us: a spot in a file, or — for markup the
+ * server rendered, which leaves no line of its own — the file of the whole route segment it sits
+ * in. A region has no `line` field at all, so no caller can print a line it does not have.
+ */
+export type Source = { file: string; line?: number; column?: number } | { file: string; region: "route" };
 
 export type Framework = "react" | "vue" | "svelte" | "angular" | "none";
 

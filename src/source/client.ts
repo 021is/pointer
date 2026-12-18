@@ -30,11 +30,24 @@ function ask(el: Element): Promise<ComponentInfo> {
   });
 }
 
+/**
+ * An answer worth keeping is one that named a file. Silence, a reason, a timeout: those are the page
+ * as it was at that moment, not the truth about the element — a page asked while React was still
+ * hydrating said nothing for every element, and keeping that answer is what left one row naming its
+ * file beside markup naming nothing (S129, the owner's screen of 2026-12-18). Asked again, it
+ * answers; one ask costs a millisecond on a page whose maps are already read.
+ */
+const worthKeeping = (info: ComponentInfo) => info.where.kind === "found";
+
 export function componentOf(el: Element): Promise<ComponentInfo> {
-  let found = cache.get(el);
-  if (!found) {
-    found = ask(el);
-    cache.set(el, found);
-  }
-  return found;
+  const asked = cache.get(el);
+  if (asked) return asked;
+  // Kept while it is in flight, so two asks for one element share it, and dropped on the way out
+  // when the answer was not an answer.
+  const asking = ask(el).then((info) => {
+    if (!worthKeeping(info)) cache.delete(el);
+    return info;
+  });
+  cache.set(el, asking);
+  return asking;
 }

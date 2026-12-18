@@ -1,0 +1,19 @@
+// A page opened from the computer (`file:///…/logo.svg`) has no dev server and no framework to ask,
+// and needs none: its own URL is the path an agent must open. This is the one place that turns that
+// URL into a source. Pointer never reads or opens the file — it names the path and nothing else.
+
+import type { Source } from "../bundle/types";
+
+/**
+ * The page's own file, when the page was opened from the computer: `file:///home/me/logo.svg` →
+ * `/home/me/logo.svg` — the `file://` prefix dropped, the path kept whole (never cut to its last
+ * parts, as a path inside a repo is), and `%20` and its like read back as the characters they
+ * stand for. Null for every other page, which is every http(s) page.
+ */
+export function localFileSource(url: string): Source | null {
+  if (!URL.canParse(url)) return null;
+  const parsed = new URL(url);
+  if (parsed.protocol !== "file:") return null;
+  const path = decodeURIComponent(parsed.pathname);
+  return path && path !== "/" ? { file: path } : null;
+}
