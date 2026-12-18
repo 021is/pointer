@@ -23,7 +23,7 @@ const bundle = (ns: number[]): Bundle => ({
 });
 
 /** The marks the line names, as it writes them. */
-const named = (ns: number[]) => lostLine(bundle(ns), "image")?.match(/the words of (.+) are not in it/)?.[1];
+const named = (ns: number[]) => lostLine(bundle(ns))?.match(/the words of (.+) are not in it/)?.[1];
 
 describe("the marks a picture-only copy names", () => {
   it("lists marks apart one by one, never a range over the ones between", () => {
@@ -34,11 +34,5 @@ describe("the marks a picture-only copy names", () => {
     expect(named([1, 2, 3, 4, 5, 6, 7])).toBe("[1]–[7]");
     expect(named([1, 2, 3, 4, 7])).toBe("[1]–[4] [7]");
     expect(named([2, 3])).toBe("[2] [3]");
-  });
-});
-
-describe("Picture + text", () => {
-  it("names nothing: the words already travel beside the picture as text", () => {
-    expect(lostLine(bundle([1, 2]), "picture")).toBeNull();
   });
 });

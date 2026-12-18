@@ -126,3 +126,15 @@ describe("picture: a narrow crop with no strip keeps its own width", () => {
     expect(pixelAt(size.w - 1, size.h - 1)).toEqual(hex("#305070"));
   });
 });
+
+describe("picture: the band still gets the strip's own paper when there is a real strip", () => {
+  it("paints the band under a real strip, and still paints the crop's own colour above it", async () => {
+    const cut: Cut = { shot: shot("solo", hex("#305070")), region: { label: null, rect: { x: 0, y: 0, w: 300, h: 100 } }, scene, pasted: [] };
+    const { size } = await picture([cut], "Pointer: the words of [1] are not in it.");
+    expect(size.h).toBeGreaterThan(100);
+    // The crop's own pixels, well above the band.
+    expect(pixelAt(10, 10)).toEqual(hex("#305070"));
+    // Inside the band row, the strip's own paper, not the crop's colour and not transparent.
+    expect(pixelAt(10, size.h - 1)).toEqual(hex(STRIP.paper));
+  });
+});
