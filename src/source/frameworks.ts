@@ -147,10 +147,10 @@ function fiberNear(el: Element): Loose | null {
 }
 
 // Server-rendered markup is on the page before React hydrates it, and carries no fiber until then:
-// measured 263–995 ms after the DOM is ready on Next 16, cold routes and warm alike
-// (docs/server-markup-measurement.md). Waiting that out costs a person nothing he can feel and
-// turns "nothing to say" into the file and the line; the whole wait stays well inside the four
-// seconds the extension's side waits for an answer (client.ts).
+// measured 384–749 ms after the DOM is ready on Next 16, cold dev routes (~400–800 ms,
+// docs/server-markup-measurement.md § How long the window is). Waiting that out costs a person
+// nothing he can feel and turns "nothing to say" into the file and the line; the whole wait stays
+// well inside the four seconds the extension's side waits for an answer (client.ts).
 const HYDRATION_WAIT_MS = 1500;
 const HYDRATION_STEP_MS = 50;
 

@@ -18,9 +18,9 @@ const XHTML = "http://www.w3.org/1999/xhtml";
 export function html<K extends keyof HTMLElementTagNameMap>(tag: K): HTMLElementTagNameMap[K];
 export function html(tag: string): HTMLElement;
 export function html(tag: string): HTMLElement {
-  // createElementNS types this as HTMLElement for the HTML namespace; the overloads above give each
-  // tag its own type back, as document.createElement does. This is the one cast in the file.
-  return document.createElementNS(XHTML, tag) as HTMLElement;
+  // The lib.dom overload for this namespace answers HTMLElement already; the overloads above give
+  // each tag its own type back, as document.createElement does.
+  return document.createElementNS(XHTML, tag);
 }
 
 /**

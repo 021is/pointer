@@ -1,5 +1,6 @@
 // The extension's side of the probe: asks the page's world about one element and waits for the
-// answer, at most a few seconds. Answers are cached per element.
+// answer, at most a few seconds. Only an answer that named a file of the element's own is kept
+// (see `worthKeeping`); anything else is the page as it was at that moment, and is asked again.
 
 import { type ComponentInfo, fromThePayload, unknown } from "../bundle/types";
 import { ANSWER, ASK, type Answer, PROBE_ATTR, readMessage } from "./protocol";

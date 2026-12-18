@@ -48,7 +48,7 @@ const UP_FIBERS = 120;
 
 function nameOf(type: unknown): string | undefined {
   if (typeof type === "function") {
-    const named = type as unknown as { displayName?: unknown; name?: unknown };
+    const named = type as { displayName?: unknown; name?: unknown };
     const name = typeof named.displayName === "string" ? named.displayName : named.name;
     return typeof name === "string" ? name : undefined;
   }
@@ -150,7 +150,11 @@ function fromPayload(text: string): string | null {
 export function routeRegion(fiber: unknown): Source | null {
   const { route, dir } = payload();
   const own = fromFiber(fiber);
-  const path = own ?? route;
+  // The payload's page file answers for an element with no fiber at all — the hydration window. A
+  // node that HAS a fiber and no segment above it is one the page itself drew outside the route
+  // tree (`next-route-announcer`, a portal, a map's own canvas); naming the route's page file there
+  // would have the paste say "rendered on the server" about a node React made.
+  const path = own ?? (fiber == null ? route : null);
   // Next names a built-in fallback (`__next_builtin__global-error.js`) where the app wrote none:
   // there is no file of the owner's behind it.
   if (!path || path.includes("__next_builtin__")) return null;

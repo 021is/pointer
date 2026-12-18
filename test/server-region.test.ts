@@ -44,6 +44,15 @@ describe("the route segment an element sits in", () => {
     expect(routeRegion(host(layout))).toEqual({ file: "src/app/(site)/layout.tsx", region: "route" });
   });
 
+  it("names nothing for a node the page drew: it has a fiber, just no segment above it", () => {
+    payloadScript(DEV_ROWS);
+    // `next-route-announcer`, a portal, a map's own canvas: React made the node, so it has a fiber,
+    // but no route segment sits above it. The route's page file would be a lie about it, and the
+    // paste would say "rendered on the server" about a node the page drew.
+    const announcer = { type: "div", return: { type: "div", return: null } };
+    expect(routeRegion(announcer)).toBeNull();
+  });
+
   it("falls back to the route's own page file while nothing has hydrated yet, marked as the payload's", () => {
     payloadScript(DEV_ROWS);
     // `page`, not `route`: the route's page file is the truth for the route, and this element may
