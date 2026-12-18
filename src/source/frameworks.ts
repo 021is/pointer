@@ -5,6 +5,7 @@
 import type { ComponentInfo, Source, Where } from "../bundle/types";
 import { appFrames, cleanSourcePath, isDependency, parseStack } from "./stack";
 import { type Found, resolveFrame } from "./resolve";
+import { pageRoot } from "../shared/html";
 import { localFileSource } from "./local";
 import { nextPage, routeRegion } from "./server";
 
@@ -153,6 +154,31 @@ function fiberNear(el: Element): Loose | null {
 const HYDRATION_WAIT_MS = 1500;
 const HYDRATION_STEP_MS = 50;
 
+/** The key React puts its root container's fiber under, on the node the app was mounted into. */
+const CONTAINER_KEY = "__reactContainer$";
+const carriesContainer = (node: object) => Object.keys(node).some((k) => k.startsWith(CONTAINER_KEY));
+
+/**
+ * Whether React has hydrated this page — which is the only time there is a fiber worth waiting for.
+ * An element with no fiber on a hydrated page (a canvas another library drew, a node in a portal)
+ * will never grow one, and the wait would be paid again on every hover, because an answer that
+ * named no file of this element's own is never kept (client.ts).
+ *
+ * Measured in Chromium 161.0.8219.4 on the owner's own Next 16 dev page: at DOM ready `document`
+ * carries no `__reactContainer$…` key and 0 of 111 elements have a fiber; 400 ms later `document`
+ * carries exactly one and 104 of 112 do. Next's own dev overlay root (`<nextjs-portal>`) carries
+ * one before the app does, so it is never the signal; on a page whose client chunks never arrive,
+ * nothing carries one at all. A pages-router page or a plain React app mounts into an element
+ * instead (`#__next`, `#root`), so the page's own top-level children are looked at too.
+ */
+function hydrated(): boolean {
+  if (carriesContainer(document)) return true;
+  for (const child of pageRoot().children) {
+    if (child.localName !== "nextjs-portal" && carriesContainer(child)) return true;
+  }
+  return false;
+}
+
 function waitForFiber(el: Element): Promise<Loose | null> {
   return new Promise((done) => {
     let waited = 0;
@@ -172,14 +198,16 @@ function waitForFiber(el: Element): Promise<Loose | null> {
 type Waited = { got: "fiber"; fiber: Loose } | { got: "answer"; info: ComponentInfo } | null;
 
 /**
- * A node with no fiber anywhere above it, on a page that says it is React: it has not been hydrated
- * yet. Waits for the fiber, then names the route segment it sits in, and says why when there is not
- * even that. Null on any other page, so a page with no framework stays silent as it does today.
+ * A node with no fiber anywhere above it, on a page that says it is React: either the page has not
+ * been hydrated yet, or this element is one that never will be. Waits for the fiber while the page
+ * is still server-rendered markup and answers at once once it has hydrated, then names the route
+ * segment it sits in, and says why when there is not even that. Null on any other page, so a page
+ * with no framework stays silent as it does today.
  */
 async function beforeHydration(el: Element): Promise<Waited> {
   const page = nextPage();
   if (page === "none") return null;
-  const fiber = await waitForFiber(el);
+  const fiber = hydrated() ? null : await waitForFiber(el);
   if (fiber) return { got: "fiber", fiber };
   const region = page === "dev" ? routeRegion(null) : null;
   const where: Where = region
