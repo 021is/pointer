@@ -1,3 +1,6 @@
+// @vitest-environment happy-dom
+// The probe runs in a page: it reads the page's own URL and the payload scripts the page holds, so
+// these cases need a document around them even where the fibers themselves are hand-built.
 import { describe, expect, it } from "vitest";
 import { describeComponent } from "../src/source/frameworks";
 import { readMessage } from "../src/source/protocol";
@@ -34,9 +37,15 @@ describe("React: who rendered the element", () => {
     expect(info.chain).toEqual(["SiteMenu"]);
   });
 
-  it("says why there is no file in a production build", async () => {
+  // The build's own cause, never the server-rendered one: a person who reads "rendered on the
+  // server" here would go looking for a line that this build was never going to carry (S129
+  // acceptance 5). The words are the tower's, verbatim.
+  it("says why there is no file in a production build, in the build's own words", async () => {
     const info = await describeComponent(node({ type: "div" }));
-    expect(info.where).toEqual({ kind: "unknown", why: "no dev info on the element (production build?)" });
+    expect(info.where).toEqual({
+      kind: "unknown",
+      why: "This build carries no development information, so there is no file to name. Open the same page on your development server and Pointer names it.",
+    });
   });
 
   it("reads React 18's _debugSource", async () => {

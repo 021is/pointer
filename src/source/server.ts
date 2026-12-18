@@ -74,14 +74,6 @@ function fromPayload(text: string): string | null {
   return page ?? layout;
 }
 
-// Read fresh every time, never remembered: an answer is asked for about one element at a time (and
-// only where the fiber had no file of its own), while a remembered payload would outlive the route
-// it describes and cost every test its own reset.
-const read = (): { text: string; dir: string } => {
-  const text = payloadText();
-  return { text, dir: appDir(text) };
-};
-
 /**
  * The file of the route segment an element sits in, when Next's dev build says so: the nearest
  * segment above its fiber, or — with nothing hydrated yet — the route's own page file from the
@@ -89,13 +81,14 @@ const read = (): { text: string; dir: string } => {
  * naming a file the page never named.
  */
 export function routeRegion(fiber: unknown): Source | null {
-  const { text, dir } = read();
-  if (!text) return null;
-  const path = fromFiber(fiber) ?? fromPayload(text);
+  // Read fresh, never remembered: a remembered payload would outlive the route it describes, and
+  // this is asked about one element at a time, only where the fiber had no file of its own.
+  const text = payloadText();
+  const path = fromFiber(fiber) ?? (text ? fromPayload(text) : null);
   // Next names a built-in fallback (`__next_builtin__global-error.js`) where the app wrote none:
   // there is no file of the owner's behind it.
   if (!path || path.includes("__next_builtin__")) return null;
-  return { file: `${dir}${path}`, region: "route" };
+  return { file: `${appDir(text)}${path}`, region: "route" };
 }
 
 /** Which Next build the page came from, as the payload in the page shows it: a dev build names its
@@ -104,7 +97,7 @@ export function routeRegion(fiber: unknown): Source | null {
 export type NextPage = "dev" | "built" | "none";
 
 export function nextPage(): NextPage {
-  const { text } = read();
+  const text = payloadText();
   if (!text) return "none";
   return ONE_SEGMENT_ROW.test(text) ? "dev" : "built";
 }
