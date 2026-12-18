@@ -71,6 +71,22 @@ describe("React: who rendered the element", () => {
     const plain = { parentElement: null } as unknown as Element;
     expect(await describeComponent(plain)).toEqual({ framework: "none", chain: [], where: { kind: "silent" } });
   });
+
+  // The common case, held on purpose: an ordinary http(s) page on a dev server whose markup is
+  // server-rendered still answers with the element's own file and line. Nothing of the region rung
+  // or the local-file rung may reach a page that has a line to give (S129 acceptance 2, S130
+  // acceptance 5).
+  it("names the element's own line on an http page, even with Next's route data in the page", async () => {
+    const script = document.createElement("script");
+    script.textContent =
+      'self.__next_f.push([1,"52:[\\"$\\",\\"$L2a\\",\\"c-page\\",{\\"type\\":\\"page\\",\\"pagePath\\":\\"(site)/page.tsx\\"}]"])';
+    document.body.append(script);
+    const info = await describeComponent(
+      node({ type: "div", _debugSource: { fileName: "/app/src/feature/site/ui/SiteHeader.tsx", lineNumber: 25 } }),
+    );
+    expect(info.where).toEqual({ kind: "found", source: { file: "src/feature/site/ui/SiteHeader.tsx", line: 25 } });
+    script.remove();
+  });
 });
 
 describe("Vue and Svelte", () => {
