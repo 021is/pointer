@@ -106,5 +106,5 @@ export type NextPage = "dev" | "built" | "none";
 export function nextPage(): NextPage {
   const { text } = read();
   if (!text) return "none";
-  return SEGMENT_ROW.test(text) ? "dev" : "built";
+  return ONE_SEGMENT_ROW.test(text) ? "dev" : "built";
 }
