@@ -2,7 +2,7 @@
 // strip. Most chats keep only the picture of a picture + text paste (the DanceClub plane's 14:41Z
 // paste had marks [1] [2] and no words at all), and Picture only has none by choice.
 
-import { OUTPUT_LABEL, type Output } from "../shared/output";
+import { OUTPUT_LABEL } from "../shared/output";
 import type { Bundle } from "./types";
 
 /** A run of this many numbers in a row reads as a range. */
@@ -19,13 +19,14 @@ function numbers(ns: number[]): string {
   return runs.map((run) => (run.length >= RANGE_FROM ? `[${run[0]}]–[${run.at(-1)}]` : run.map((n) => `[${n}]`).join(" "))).join(" ");
 }
 
-/** The strip of a picture that does not print its words, or null when nothing numbered has words. */
-export function lostLine(b: Bundle, output: Exclude<Output, "printed" | "text">): string | null {
+/** The strip of a picture that does not print its words, or null when nothing numbered has words.
+ *  Only Picture only ever calls this: Picture + text already carries the words as text beside the
+ *  picture, so its own picture names nothing but the crop and its marks (Edvard, 2026-12-18) — the
+ *  caller decides that by not calling here at all, never by passing a flag in. */
+export function lostLine(b: Bundle): string | null {
   const said = [...new Set([...b.pins.filter((p) => p.note.trim()).map((p) => p.n), ...b.shapeNotes.map((s) => s.n)])].sort((x, y) => x - y);
   if (!said.length) return null;
   const which = numbers(said);
   const printed = `"${OUTPUT_LABEL.printed}"`;
-  return output === "image"
-    ? `Pointer: picture only, the words of ${which} are not in it. Ask the user what they say, or to copy as ${printed}.`
-    : `Pointer: the words of ${which} come as text with this picture. None? Ask the user to copy again as ${printed}.`;
+  return `Pointer: picture only, the words of ${which} are not in it. Ask the user what they say, or to copy as ${printed}.`;
 }

@@ -57,12 +57,10 @@ describe("buildBundle per output", () => {
     );
   });
 
-  it("Picture + text: the picture says its words come beside it, and the full text with the task", async () => {
+  it("Picture + text: the picture carries nothing but the crop and its marks, the words only in the full text with the task", async () => {
     const { text, image } = buildBundle(setup("picture"));
     await image;
-    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBe(
-      'Pointer: the words of [1] come as text with this picture. None? Ask the user to copy again as "Picture with text on it".',
-    );
+    expect(vi.mocked(picture).mock.calls[0]?.[1]).toBeNull();
     expect(await text).toContain('[1] comment: "bigger"');
     expect(await text).not.toMatch(/^image:/m);
     expect(await text).toContain("Task:");

@@ -128,7 +128,7 @@ export async function estimateCosts(ctx: CopyContext): Promise<Costs> {
     beside: (image: Size | null) => formatBeside(d(image)),
     compact: formatStrip(b, false),
     strip: formatStrip(b, true),
-    lost: { picture: lostLine(b, "picture"), image: lostLine(b, "image") },
+    lost: { picture: null, image: lostLine(b) },
   };
   return costsOf(regions, texts);
 }
@@ -159,7 +159,7 @@ export function buildBundle(ctx: CopyContext) {
   const image = shots
     ? (async () => {
         const [s, d] = await Promise.all([shots, data]);
-        const strip = printed ? formatStrip(d(null), true) : output === "text" ? null : lostLine(d(null), output);
+        const strip = printed ? formatStrip(d(null), true) : output === "image" ? lostLine(d(null)) : null;
         const pic = await picture(s.cuts, strip);
         return { ...pic, note: sweepNote(s) };
       })()
