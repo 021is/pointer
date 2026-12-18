@@ -7,7 +7,6 @@ import {
   BLOCKED_LINE,
   FILE_ACCESS_ACTION,
   FILE_ACCESS_LINE,
-  FIRST_RUN_LINE,
   LOCAL_FILES_PART,
   detailsUrl,
   refusalOf,
@@ -52,7 +51,7 @@ describe("the words, as the tower wrote them", () => {
   });
 
   it("carries no raw Chrome error into what a person reads", () => {
-    for (const line of [FILE_ACCESS_LINE, BLOCKED_LINE, FIRST_RUN_LINE]) expect(line).not.toMatch(/Error|Cannot access/);
+    for (const line of [FILE_ACCESS_LINE, BLOCKED_LINE]) expect(line).not.toMatch(/Error|Cannot access/);
   });
 
   it("points at this extension's own Details page", () => {
@@ -64,8 +63,11 @@ describe("the first-run page", () => {
   const page = readFileSync("welcome.html", "utf8");
   const text = page.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
 
-  it("says the local-files line once, in the tower's words", () => {
-    expect(text).toContain(FIRST_RUN_LINE);
+  it("explains the switch once, in the tower's words, and nowhere twice", () => {
+    expect(text.split(FILE_ACCESS_LINE)).toHaveLength(2);
+    // The "Is it working?" table keeps its own `A file:// page` row — a symptom to look up, with
+    // the click path, not a second copy of the explanation.
+    expect(text).not.toContain("Opening a file from your computer?");
   });
 
   it("has the part the badge opens, with the line and its action in it", () => {

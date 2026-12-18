@@ -14,9 +14,6 @@ export const FILE_ACCESS_ACTION = "Open Pointer details";
 /** A page Chrome blocks outright (a chrome:// page, the Web Store, the PDF viewer): no switch helps
  *  here, so none is offered. The raw Chrome error stays in the console, never in these words. */
 export const BLOCKED_LINE = "Chrome blocks every extension on this page, so Pointer cannot run here.";
-/** The first-run page says it once, before the dead page rather than after it. */
-export const FIRST_RUN_LINE =
-  "Opening a file from your computer? Turn on Allow access to file URLs in Pointer details first: Chrome keeps every extension off local files until you do.";
 
 /** The welcome page's local-files part, by name: the badge's path opens the page straight at it. */
 export const LOCAL_FILES_PART = "local-files";
