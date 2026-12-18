@@ -13,6 +13,36 @@ const obj = (v: unknown): Loose | null => (v !== null && typeof v === "object" ?
 
 /** The component Next wraps each route segment in, in dev builds only. */
 const SEGMENT_NODE = "SegmentViewNode";
+
+/**
+ * Everything in this file comes off the page — a fiber's props and the inline payload — and ends up
+ * in what Pointer pastes into an agent's chat ("route file src/app/(site)/page.tsx"). A page can
+ * write whatever it likes there, so only the shape Next itself writes is let through, and anything
+ * else is dropped rather than repaired: no newline or control character, no quote, no spaces, no
+ * `..` segment, no url, and a length a real path keeps to.
+ *
+ * One segment of a route path, as Next's own conventions write them: `events`, `(site)` for a route
+ * group, `[id]` and `[...slug]` for dynamic ones, `@modal` for a parallel route, `_lib` for a
+ * private folder, `(.)photo` for an intercepted one.
+ */
+const SEGMENT = /^[A-Za-z0-9_.()[\]@~+-]+$/;
+/** The files Next writes a segment's path for. */
+const ROUTE_FILE = /\.(tsx|ts|jsx|js|mjs|mdx)$/;
+const PATH_MAX = 200;
+
+function routePath(value: unknown): string | null {
+  if (typeof value !== "string" || !value || value.length > PATH_MAX) return null;
+  if (!ROUTE_FILE.test(value)) return null;
+  const parts = value.split("/");
+  return parts.every((p) => p !== "." && p !== ".." && SEGMENT.test(p)) ? value : null;
+}
+
+/** The same, for the folder the route files sit in (`src/app`), which has no file at its end. */
+function routeDir(value: string): string | null {
+  if (!value || value.length > PATH_MAX || value.includes("node_modules")) return null;
+  const parts = value.split("/");
+  return parts.every((p) => p !== "." && p !== ".." && SEGMENT.test(p)) ? value : null;
+}
 /** How far up the fiber tree a segment may sit: a deep page is ~60 fibers from its segment. */
 const UP_FIBERS = 120;
 
@@ -30,8 +60,8 @@ function nameOf(type: unknown): string | undefined {
 function fromFiber(fiber: unknown): string | null {
   for (let f = obj(fiber), i = 0; f && i < UP_FIBERS; f = obj(f.return), i++) {
     if (nameOf(f.type) !== SEGMENT_NODE) continue;
-    const path = obj(f.memoizedProps)?.pagePath;
-    if (typeof path === "string" && path) return path;
+    const path = routePath(obj(f.memoizedProps)?.pagePath);
+    if (path) return path;
   }
   return null;
 }
@@ -87,7 +117,8 @@ function payload(): Payload {
  *  prefix and left as Next writes it when it does not: a half-guessed path sends an agent nowhere. */
 function appDir(text: string): string {
   for (const [, dir] of text.matchAll(APP_DIR)) {
-    if (dir && !dir.includes("node_modules")) return `${dir}/`;
+    const clean = dir ? routeDir(dir) : null;
+    if (clean) return `${clean}/`;
   }
   return "";
 }
@@ -96,7 +127,8 @@ function appDir(text: string): string {
 function fromPayload(text: string): string | null {
   let page: string | null = null;
   let layout: string | null = null;
-  for (const [, kind, path] of text.matchAll(SEGMENT_ROWS)) {
+  for (const [, kind, written] of text.matchAll(SEGMENT_ROWS)) {
+    const path = routePath(written);
     if (!path) continue;
     if (kind === "page") page = path;
     else layout ??= path;
