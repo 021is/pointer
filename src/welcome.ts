@@ -2,6 +2,7 @@
 // the suggested key only when nothing else holds it. With no key, the page says so at the top
 // of the steps and offers a button to chrome://extensions/shortcuts.
 
+import { detailsUrl } from "./shared/local-files";
 import { SHORTCUTS_URL, shortcutOf } from "./shared/shortcut";
 
 const $ = (id: string) => {
@@ -24,6 +25,13 @@ async function start() {
   $("set-shortcut").addEventListener("click", () => {
     chrome.tabs.create({ url: SHORTCUTS_URL }).catch((err: unknown) => {
       $("set-shortcut-error").textContent = `Chrome did not open it (${String(err)}): type ${SHORTCUTS_URL} in the address bar.`;
+    });
+  });
+  // Chrome requires the person to flip the switch themself; the page can only open the page it is on.
+  $("open-details").addEventListener("click", () => {
+    const url = detailsUrl(chrome.runtime.id);
+    chrome.tabs.create({ url }).catch((err: unknown) => {
+      $("open-details-error").textContent = `Chrome did not open it (${String(err)}): type ${url} in the address bar.`;
     });
   });
   try {
