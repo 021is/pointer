@@ -62,10 +62,12 @@ So the dev server takes seconds to answer, and hydration follows ~400–800 ms l
 the page and then pointing is past it; a probe that fires at load, or right after a reload, is inside
 it.
 
-**And an answer from inside the window is kept for good:** `src/source/client.ts` caches the answer
-per element in a `WeakMap` with no way back, so an element asked once during the window says nothing
-for the rest of the page's life, while an element first asked later names its file. That is exactly
-the mixed screen the owner reported — a row naming `add-host.tsx:29` beside markup naming nothing.
+**And an answer from inside the window was kept for good** — as Pointer stood when this was measured,
+before S129: `src/source/client.ts` cached the answer per element in a `WeakMap` with no way back, so
+an element asked once during the window said nothing for the rest of the page's life, while an element
+first asked later named its file. That is exactly the mixed screen the owner reported — a row naming
+`add-host.tsx:29` beside markup naming nothing. Since S129 only an answer that named a file of the
+element's own is kept: silence, a reason and a route file read from the payload are all asked again.
 
 ## What else the page holds, rung by rung
 
