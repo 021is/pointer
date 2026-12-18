@@ -60,7 +60,9 @@ const INPUT: Record<string, string> = { checkbox: "checkbox", radio: "radio", ra
 export function roleOf(el: Element): string | undefined {
   const written = flat(el.getAttribute("role")).split(" ")[0];
   if (written) return written;
-  const tag = el.tagName.toLowerCase();
+  // localName, not the tag name lowered: in an SVG document a tag keeps its own case
+  // (linearGradient, clipPath), and lowering it would name something that is not there.
+  const tag = el.localName;
   if (tag === "input") return INPUT[(el.getAttribute("type") ?? "text").toLowerCase()] ?? "textbox";
   if (tag === "a" && !el.hasAttribute("href")) return undefined;
   return IMPLICIT[tag];
@@ -81,7 +83,10 @@ export function labelOf(el: Element): string {
         .join(" ")
     : "";
   const label = labelled(el) ? shown(el.labels?.[0]) : "";
-  return flat(el.getAttribute("aria-label")) || flat(byIds) || label || flat(el.getAttribute("alt")) || flat(el.getAttribute("title"));
+  // In an SVG the name is a <title> child, not a title attribute: it is what the browser shows and
+  // what a screen reader says, and often the only word a drawing gives (S130).
+  const svgTitle = el instanceof SVGElement ? shown([...el.children].find((c) => c.localName === "title")) : "";
+  return flat(el.getAttribute("aria-label")) || flat(byIds) || label || flat(el.getAttribute("alt")) || svgTitle || flat(el.getAttribute("title"));
 }
 
 /** Its accessible name, the way a screen reader would say it, short: a label, then its words. */

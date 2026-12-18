@@ -27,7 +27,7 @@ const count = (selector: string) => {
 const isUnique = (selector: string) => count(selector) === 1;
 
 function part(el: Element): string {
-  let s = el.tagName.toLowerCase();
+  let s = el.localName;
   const classes = [...el.classList].filter((c) => PLAIN_CLASS.test(c)).slice(0, 2);
   if (classes.length) s += `.${classes.map((c) => CSS.escape(c)).join(".")}`;
   const parent = el.parentElement;
@@ -41,7 +41,7 @@ function part(el: Element): string {
 /** The ways to name one element on its own: its id, its tag, its tag with one of its classes,
  *  each with its place among its siblings of that tag when it has any. */
 function variants(el: Element): string[] {
-  const tag = el.tagName.toLowerCase();
+  const tag = el.localName;
   const classes = [...el.classList].filter((c) => PLAIN_CLASS.test(c)).slice(0, CLASSES_TRIED);
   const names = [tag, ...classes.map((c) => `${tag}.${CSS.escape(c)}`)];
   const same = el.parentElement ? [...el.parentElement.children].filter((c) => c.tagName === el.tagName) : [];
@@ -108,7 +108,7 @@ function chainOf(el: Element): string {
 /** "div.card 320×180", for the hover label. */
 export function shortName(el: Element, rect: Rect): string {
   const first = [...el.classList].find((c) => PLAIN_CLASS.test(c));
-  const name = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : first ? `.${first}` : "");
+  const name = el.localName + (el.id ? `#${el.id}` : first ? `.${first}` : "");
   return `${name} ${Math.round(rect.w)}×${Math.round(rect.h)}`;
 }
 
@@ -139,7 +139,7 @@ export function describeElement(el: Element): ElementInfo {
   const className = el.getAttribute("class")?.trim();
   return {
     selector: selectorOf(el),
-    tag: el.tagName.toLowerCase(),
+    tag: el.localName,
     text: textOf(el),
     className: className || undefined,
     size: { w: Math.round(rect.w), h: Math.round(rect.h) },
