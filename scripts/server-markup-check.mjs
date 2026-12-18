@@ -2,11 +2,12 @@
 // page has hydrated: the before-and-after counts S129 rests on (docs/server-markup-measurement.md).
 // Never jsdom: a fiber only exists in a real browser, and the whole question here is timing.
 // Usage: node scripts/server-markup-check.mjs <playwright-core/index.mjs> [--chromium=<path>]
-//        [--settle=<ms>] [--frozen] <url> [<url> …]
+//        [--settle=<ms>] [--least-found=<percent>] [--frozen] <url> [<url> …]
 // Each URL is asked twice: the moment the DOM is ready (before React hydrates: the window the whole
 // spec is about) and again once it has settled. `--frozen` adds a pass with the client chunks
 // refused, which holds a page in server-rendered markup for good.
-// Prints one block per URL and exits 1 when a page answers nothing at all after it has settled.
+// Prints one block per URL and exits 1 when a page answers nothing at all after it has settled, or
+// when less of it is named than `--least-found` asks for.
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
@@ -17,6 +18,9 @@ const flag = (name) => rest.find((f) => f.startsWith(`--${name}=`))?.slice(name.
 const urls = rest.filter((f) => !f.startsWith("--"));
 if (!urls.length) throw new Error("no url to measure");
 const settle = Number(flag("settle") ?? 6000);
+// How much of the page must carry its file and line after it has settled, as a percentage. Only
+// given where the page is known to be a dev build (CI runs it on the demo app).
+const least = flag("least-found") === undefined ? null : Number(flag("least-found"));
 const executablePath = flag("chromium");
 // A path, absolute or relative to here, never a package name ("node_modules/…" would be one).
 const { chromium } = await import(pathToFileURL(resolve(pw)).href);
@@ -99,6 +103,18 @@ async function measure(url, { frozen }) {
   await page.waitForTimeout(settle);
   const late = await ASK_ALL(page);
   say(`after +${settle} ms`, late);
+  // On a page known to be a dev build, how much of it is named is the check: CI runs the demo app,
+  // where 81 of 82 elements carry their file and line, and a break in the fiber path shows up here
+  // as a share that fell.
+  if (least !== null && late.length) {
+    const found = late.filter((r) => r.kind === "found").length;
+    const share = Math.round((found / late.length) * 100);
+    console.log(`    named: ${found} of ${late.length} (${share}%), at least ${least}% asked for`);
+    if (share < least) {
+      console.log(`    PROBLEM: only ${share}% of the page was named`);
+      bad++;
+    }
+  }
   // A page where nothing at all is named and nothing says why is the gap S129 is about.
   if (late.length && late.every((r) => r.kind === "silent")) {
     if (await isReact(page)) {

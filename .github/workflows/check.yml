@@ -100,6 +100,15 @@ jobs:
       - name: Pointer on an SVG document in Chromium
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: node scripts/svg-document-check.mjs node_modules/playwright-core/index.mjs
+      # What Pointer answers for every element of a live page in a real browser
+      # (scripts/server-markup-check.mjs), on the demo app the narrow-bar step already serves: 81 of
+      # its 82 elements carry their file and line, so a break in the fiber path — the rung that
+      # answers almost all of a dev page — shows up here as a share that fell. What it cannot cover
+      # on CI: the hydration window and the route-segment rungs, which need a Next app; those are
+      # measured by hand against the owner's own dev server (docs/server-markup-measurement.md).
+      - name: What Pointer names on a live page in Chromium
+        if: ${{ !cancelled() && steps.narrow.outcome == 'success' }}
+        run: node scripts/server-markup-check.mjs node_modules/playwright-core/index.mjs --settle=4000 --least-found=90 http://localhost:5173/
       - name: Upload the narrow bar's screenshots
         if: ${{ !cancelled() && (steps.narrow.outcome == 'success' || steps.narrow.outcome == 'failure') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
