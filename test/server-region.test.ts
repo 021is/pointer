@@ -74,6 +74,38 @@ describe("the route segment an element sits in", () => {
   });
 });
 
+describe("what it costs to ask about one element", () => {
+  /** A payload script that counts how often its text is read: reading and joining the page's
+   *  payload is the whole cost (measured: 465 KB in 3 scripts, 2.807 ms a call, 2.5 s over a
+   *  900-element page, Chromium 161 on the owner's own dev page). */
+  function countingScript(rows: string): { reads: () => number } {
+    const script = document.createElement("script");
+    document.body.append(script);
+    const text = `self.__next_f.push([1,"${rows.replace(/"/g, '\\"')}"])`;
+    let reads = 0;
+    Object.defineProperty(script, "textContent", {
+      get: () => {
+        reads++;
+        return text;
+      },
+    });
+    return { reads: () => reads };
+  }
+
+  it("reads the page's payload once, not once per element", () => {
+    const script = countingScript(DEV_ROWS);
+    for (let i = 0; i < 3; i++) expect(routeRegion(null)).toEqual({ file: "src/app/(site)/page.tsx", region: "page" });
+    expect(script.reads()).toBe(1);
+  });
+
+  it("reads it again as soon as the page has a script it has not seen: a route change writes one", () => {
+    countingScript(DEV_ROWS);
+    expect(routeRegion(null)).toEqual({ file: "src/app/(site)/page.tsx", region: "page" });
+    payloadScript('71:["$","$L2a","c-page",{"type":"page","pagePath":"(site)/events/page.tsx"}]\n');
+    expect(routeRegion(null)).toEqual({ file: "src/app/(site)/events/page.tsx", region: "page" });
+  });
+});
+
 describe("which build the page came from", () => {
   it("a dev build names its route segments", () => {
     payloadScript(DEV_ROWS);

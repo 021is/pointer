@@ -115,3 +115,21 @@ Best-proved rung first, each behind one function:
 5. **No framework at all** — silent, as today.
 
 The ladder the spec asked for is the same ladder; the measurement moved which rung carries the weight.
+
+## What one element costs, measured after the review asked (2026-12-18)
+
+Chromium 161.0.8219.4, headful, the owner's own Next 16.4.5 dev page at `localhost:3300`: 466 KB of
+payload in 3 inline `self.__next_f.push(…)` scripts, 268 elements. The probe's own
+`routeRegion`/`nextPage`, bundled for measurement only and called 900 times — one call is what one
+element asked about costs when it has no line of its own:
+
+| what the payload read does | 900 calls | one call |
+| --- | --- | --- |
+| joined and scanned for every call (as reviewed) | 2526 ms | 2.807 ms |
+| the scripts joined once per page | 621 ms | 0.690 ms |
+| joined **and** worked out once per page (shipped) | 1 ms | 0.001 ms |
+
+The page is read again as soon as the number of `<script>` elements changes or the last one is
+another element — Next appends a payload script when it streams and when the route changes, and
+neither check touches any text. A test holds the "once per page" part by counting how often a
+script's own text is read (`test/server-region.test.ts`).
