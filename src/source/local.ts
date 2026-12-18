@@ -4,6 +4,24 @@
 
 import type { Source } from "../bundle/types";
 
+/** Runs of escapes (`%20`, `%C3%A9`), each run decoded as one: a character can take several. */
+const ESCAPES = /(?:%[0-9A-Fa-f]{2})+/g;
+
+/**
+ * The path with its escapes read back, one run at a time. A `%` is a legal character in a file
+ * name and the URL keeps it as it stands (`100%.svg`), so decoding the path as a whole throws
+ * `URIError` and every element on the page would answer "lookup failed" over one character. A run
+ * that is not the escape of anything is kept as the characters it already is.
+ */
+const readEscapes = (path: string): string =>
+  path.replace(ESCAPES, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+  });
+
 /**
  * The page's own file, when the page was opened from the computer: `file:///home/me/logo.svg` →
  * `/home/me/logo.svg` — the `file://` prefix dropped, the path kept whole (never cut to its last
@@ -14,6 +32,6 @@ export function localFileSource(url: string): Source | null {
   if (!URL.canParse(url)) return null;
   const parsed = new URL(url);
   if (parsed.protocol !== "file:") return null;
-  const path = decodeURIComponent(parsed.pathname);
+  const path = readEscapes(parsed.pathname);
   return path && path !== "/" ? { file: path } : null;
 }

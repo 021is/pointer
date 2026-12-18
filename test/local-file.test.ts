@@ -24,6 +24,15 @@ describe("the page's own file", () => {
     expect(localFileSource("file:///home/me/My%20Drawings/a%2Bb.svg")).toEqual({ file: "/home/me/My Drawings/a+b.svg" });
   });
 
+  it("keeps a literal % in a file name, and still reads the escapes around it", () => {
+    // A `%` is a legal character in a file name, and Chrome leaves it as it stands in the URL: a
+    // whole-path decode throws on it, and every element on the page would then answer "lookup
+    // failed" over one character in the name.
+    expect(localFileSource("file:///home/me/100%.svg")).toEqual({ file: "/home/me/100%.svg" });
+    expect(localFileSource("file:///home/me/My%20Drawings/100%.svg")).toEqual({ file: "/home/me/My Drawings/100%.svg" });
+    expect(localFileSource("file:///home/me/caf%C3%A9/50%25%20off%.txt")).toEqual({ file: "/home/me/café/50% off%.txt" });
+  });
+
   it("keeps the whole path, never cut to its last parts as a repo path is", () => {
     const deep = "file:///home/me/work/projects/site/build/static/pages/about.html";
     expect(localFileSource(deep)).toEqual({ file: "/home/me/work/projects/site/build/static/pages/about.html" });
