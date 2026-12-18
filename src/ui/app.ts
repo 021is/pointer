@@ -7,6 +7,7 @@ import { createPastedLayer } from "../paste/pasted";
 import { liveLayout, shortName, viewRect } from "../pick/describe";
 import { elementAt, walk } from "../pick/walk";
 import type { Point } from "../shared/geometry";
+import { html } from "../shared/html";
 import { editPlaceholder, placeholderAt } from "../shared/placeholder";
 import { showView } from "../shared/view";
 import { componentOf } from "../source/client";
@@ -28,8 +29,7 @@ import { loadPlace, savePlace } from "../keep/place-ask";
 import { keepChoices, restoreChoices } from "../keep/choices";
 import { siteOf } from "../shared/messages";
 import type { Output } from "../shared/output";
-import { type State, type Tool, afterPaste, chooseOutput, chooseTool, framedAt, initialState } from "./state";
-import { liveScene, otherOutput, pinsOf, targetsElements } from "./state";
+import { type State, type Tool, afterPaste, chooseOutput, chooseTool, framedAt, initialState, liveScene, otherOutput, pinsOf, targetsElements } from "./state";
 import { pressStyles, stylesLook } from "./styles";
 import { createToast } from "./toast";
 import { createToolbar } from "./toolbar";
@@ -41,15 +41,15 @@ const DRAW = new Set<Tool>(["pen", "arrow", "box", "ellipse"]);
 
 export function createApp(ext: (root: ShadowRoot, host: ExtensionHost) => Extension): App {
   const state: State = initialState();
-  const host = document.createElement("pointer-overlay");
+  const host = html("pointer-overlay");
   host.style.cssText = HOST_CSS;
   const top = keepOnTop(host);
   const root = host.attachShadow({ mode: "open" });
-  const style = document.createElement("style");
+  const style = html("style");
   style.textContent = CSS;
-  const layer = document.createElement("div");
+  const layer = html("div");
   layer.className = "layer";
-  const marksView = document.createElement("div");
+  const marksView = html("div");
   const toast = createToast();
   const say = toast.say;
   const pasted = createPastedLayer({

@@ -3,6 +3,7 @@
 // tab. The confirmation shows on the button itself, not as a toast over the bar.
 
 import type { Costs } from "../capture/estimate";
+import { html } from "../shared/html";
 import { closeOnOutside } from "../shared/outside";
 import { OUTPUTS, OUTPUT_HINT, OUTPUT_LABEL, OUTPUT_SHORT, type Output } from "../shared/output";
 import { keepOnScreen } from "./on-screen";
@@ -28,7 +29,7 @@ export type CopyMenu = {
 };
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text = "") =>
-  Object.assign(document.createElement(tag), { className, textContent: text });
+  Object.assign(html(tag), { className, textContent: text });
 
 export function createCopyMenu(parts: CopyMenuParts): CopyMenu {
   const wrap = el("span", "copygroup");

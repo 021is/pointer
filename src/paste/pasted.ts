@@ -6,6 +6,7 @@
 
 import { type Mark, type Pasted, isPasted } from "../marks/types";
 import type { Point } from "../shared/geometry";
+import { html } from "../shared/html";
 import { isTouch } from "../shared/platform";
 import { drag } from "../ui/drag";
 import { isEditable } from "../ui/keyboard";
@@ -35,7 +36,7 @@ export type PastedLayer = {
 };
 
 export function createPastedLayer(host: PasteHost): PastedLayer {
-  const el = Object.assign(document.createElement("div"), { className: "pasted" });
+  const el = Object.assign(html("div"), { className: "pasted" });
   const boxes = new Map<Pasted, HTMLElement>();
   let mouse: Point = { x: innerWidth / 2, y: innerHeight / 2 };
   const all = () => host.marks().filter(isPasted);
@@ -43,8 +44,8 @@ export function createPastedLayer(host: PasteHost): PastedLayer {
   function boxOf(p: Pasted): HTMLElement {
     let box = boxes.get(p);
     if (!box) {
-      box = Object.assign(document.createElement("div"), { className: "pimg" });
-      box.append(p.img, Object.assign(document.createElement("span"), { className: "grip" }));
+      box = Object.assign(html("div"), { className: "pimg" });
+      box.append(p.img, Object.assign(html("span"), { className: "grip" }));
       boxes.set(p, box);
     }
     return box;
@@ -90,7 +91,7 @@ export function createPastedLayer(host: PasteHost): PastedLayer {
   // macOS Chrome pastes only into something editable: Cmd+V on a page with nothing focused does
   // nothing at all. So on Cmd/Ctrl+V Pointer focuses this hidden field for a moment, the paste
   // lands here, and the focus goes back (Edvard's Mac, 2026-11-18).
-  const catcher = Object.assign(document.createElement("textarea"), { className: "catcher", tabIndex: -1 });
+  const catcher = Object.assign(html("textarea"), { className: "catcher", tabIndex: -1 });
   catcher.setAttribute("aria-hidden", "true");
   el.append(catcher);
   let back: HTMLElement | null = null;
@@ -121,7 +122,7 @@ export function createPastedLayer(host: PasteHost): PastedLayer {
     if (await addFile(file, mouse)) host.say(`Image pasted: ${hint()}.`);
   }
 
-  const picker = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
+  const picker = Object.assign(html("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
   el.append(picker);
   picker.addEventListener("change", async () => {
     const files = [...(picker.files ?? [])];

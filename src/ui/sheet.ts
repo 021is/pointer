@@ -5,6 +5,8 @@
 // for (fit.ts): the bar's own buttons, moved here, so the order a keyboard or a screen reader walks
 // is the order seen. A group with nothing to show is not there.
 
+import { html } from "../shared/html";
+
 /** A piece of the bar: a tool's button, the draw button with its menu, a menu's ▾ on its own, or
  *  another control. Exit and More/Close are the sheet's frame, never a group's. */
 export type Part =
@@ -53,7 +55,7 @@ export type Sheet = {
   show: (seen: (p: Part) => boolean) => void;
 };
 
-const div = (className: string) => Object.assign(document.createElement("div"), { className });
+const div = (className: string) => Object.assign(html("div"), { className });
 
 export function createSheet(): Sheet {
   const el = div("sheet");

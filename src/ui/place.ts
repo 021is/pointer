@@ -7,6 +7,7 @@
 // (--bar-x): its menus, tips and sheet open toward the room (place-css.ts).
 
 import type { Rect } from "../shared/geometry";
+import { html } from "../shared/html";
 import type { BarDir, BarPlace, BarSpots, Spot } from "../shared/messages";
 import { visibleView } from "../shared/view";
 import { NARROW } from "./compact";
@@ -75,7 +76,7 @@ export function createPlacer(bar: HTMLElement, keep: (p: BarPlace) => void): Pla
     keep(place);
   }
 
-  const grip = Object.assign(document.createElement("span"), { className: "grip" });
+  const grip = Object.assign(html("span"), { className: "grip" });
   grip.append(icon("mark"));
   grip.dataset.tip = "Pointer by 021 · drag to move the bar, double-tap to put it back";
   let lastTap = Number.NEGATIVE_INFINITY;

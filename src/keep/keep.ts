@@ -9,6 +9,7 @@ import type { Mark, Pasted, Pin } from "../marks/types";
 import { loadLucide } from "../icons/data";
 import type { ElementEdits } from "../panel/edits";
 import { liveLayout, selectorOf, shortName, viewRect } from "../pick/describe";
+import { pageRoot } from "../shared/html";
 import type { KeepReply, KeepRequest } from "../shared/messages";
 import { isSaved } from "./check";
 import {
@@ -146,7 +147,7 @@ export function createKeeper(host: KeepHost) {
         at: (p) => document.elementFromPoint(p.x - scrollX, p.y - scrollY),
         image: (src) => Object.assign(new Image(), { src, draggable: false }),
         iconSvg: (name) => lucide?.svg[name] ?? null,
-        page: document.body,
+        page: pageRoot(),
         corner: (el) => cornerOf(el, liveLayout()),
       });
     } catch (err) {

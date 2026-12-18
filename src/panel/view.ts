@@ -5,6 +5,7 @@ import { formatSource } from "../bundle/find";
 import type { ComponentInfo } from "../bundle/types";
 import { shortName, viewRect } from "../pick/describe";
 import { closesOnEscape } from "../shared/escape";
+import { html } from "../shared/html";
 import { editPlaceholder } from "../shared/placeholder";
 import type { Edited } from "./element";
 import { groupProps, nudge, parseDeclaration, removedProps } from "./edits";
@@ -15,7 +16,7 @@ export type ViewHooks = { changed: () => void; close: () => void };
 /** A tiny element builder; `props` are plain DOM properties (className, value, title, …). */
 type Props = Record<string, string | boolean | number>;
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
-  const el = document.createElement(tag);
+  const el = html(tag);
   Object.assign(el, props);
   el.append(...kids);
   return el;

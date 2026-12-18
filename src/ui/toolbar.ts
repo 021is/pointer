@@ -9,6 +9,7 @@
 // groups (sheet.ts): the same buttons, moved between the arrangements (layout.ts).
 
 import type { Color } from "../marks/types";
+import { html } from "../shared/html";
 import { IS_MAC } from "../shared/platform";
 import { visibleView } from "../shared/view";
 import { createColorMenu } from "./color-menu";
@@ -84,10 +85,10 @@ function tip(b: HTMLElement, text: string, key: string) {
 }
 
 function button(name: IconName | null, text: string, key: string, onClick: () => void, label?: string): HTMLButtonElement {
-  const b = document.createElement("button");
+  const b = html("button");
   b.type = "button";
   if (name) b.append(icon(name));
-  if (label) b.append(Object.assign(document.createElement("span"), { className: "label", textContent: label }));
+  if (label) b.append(Object.assign(html("span"), { className: "label", textContent: label }));
   tip(b, text, key);
   b.addEventListener("click", (e) => {
     e.stopPropagation();
@@ -137,7 +138,7 @@ export type Toolbar = {
 };
 
 export function createToolbar(act: BarActions): Toolbar {
-  const bar = document.createElement("div");
+  const bar = html("div");
   bar.className = "bar";
   bar.setAttribute("role", "toolbar");
   bar.setAttribute("aria-label", "Pointer");
@@ -184,7 +185,7 @@ export function createToolbar(act: BarActions): Toolbar {
     ["picture", button("picture", "Copy gives a picture", "I", () => act.output(DEFAULT_OUTPUT), "Picture")],
     ["text", button("textOnly", "Copy gives the text only, ~3× cheaper", "I", () => act.output("text"), "Text")],
   ]);
-  const toggle = Object.assign(document.createElement("span"), { className: "switch" });
+  const toggle = Object.assign(html("span"), { className: "switch" });
   toggle.append(...outputs.values());
   const close = button("close", "Close Pointer", "Esc", act.close);
   close.classList.add("close");

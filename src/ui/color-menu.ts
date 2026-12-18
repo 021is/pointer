@@ -6,6 +6,7 @@
 // Esc closes them as it closes the bar's other menus (toolbar.ts, collapse); a swatch on a row
 // takes no Esc of its own, so there Esc still closes Pointer.
 
+import { html } from "../shared/html";
 import { closeOnOutside } from "../shared/outside";
 import { COLORS, type Color } from "../marks/types";
 import { keepOnScreen } from "./on-screen";
@@ -27,8 +28,8 @@ export type ColorMenu = {
 const named = (c: Color) => `${c[0]?.toUpperCase()}${c.slice(1)}`;
 
 export function createColorMenu(parts: ColorMenuParts): ColorMenu {
-  const el = Object.assign(document.createElement("span"), { className: "group colors" });
-  const menu = Object.assign(document.createElement("span"), { className: "colormenu" });
+  const el = Object.assign(html("span"), { className: "group colors" });
+  const menu = Object.assign(html("span"), { className: "colormenu" });
   menu.setAttribute("role", "group");
   menu.setAttribute("aria-label", "Colours");
   const current = parts.button("Colour: choose another", "1 2 3", () => toggle());
