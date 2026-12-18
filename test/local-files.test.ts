@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   BLOCKED_LINE,
-  FILE_ACCESS_ACTION,
   FILE_ACCESS_LINE,
   LOCAL_FILES_PART,
   detailsUrl,
@@ -42,7 +41,6 @@ describe("the words, as the tower wrote them", () => {
     expect(FILE_ACCESS_LINE).toBe(
       "Chrome keeps every extension off files from your computer until you turn on Allow access to file URLs in Pointer details.",
     );
-    expect(FILE_ACCESS_ACTION).toBe("Open Pointer details");
   });
 
   it("says nothing about a switch where Chrome blocks the page outright", () => {
@@ -73,6 +71,8 @@ describe("the first-run page", () => {
   it("has the part the badge opens, with the line and its action in it", () => {
     expect(page).toContain(`id="${LOCAL_FILES_PART}"`);
     expect(text).toContain("Chrome keeps every extension off files from your computer until you turn on Allow access to file URLs in Pointer details.");
-    expect(text).toContain(FILE_ACCESS_ACTION);
+    // The button's words live in welcome.html, the one place they are shown; this is what holds
+    // them to the tower's wording.
+    expect(page).toMatch(/<button id="open-details"[^>]*>Open Pointer details<\/button>/);
   });
 });
