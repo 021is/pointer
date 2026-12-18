@@ -44,14 +44,16 @@ describe("the route segment an element sits in", () => {
     expect(routeRegion(host(layout))).toEqual({ file: "src/app/(site)/layout.tsx", region: "route" });
   });
 
-  it("falls back to the route's own page file while nothing has hydrated yet", () => {
+  it("falls back to the route's own page file while nothing has hydrated yet, marked as the payload's", () => {
     payloadScript(DEV_ROWS);
-    expect(routeRegion(null)).toEqual({ file: "src/app/(site)/page.tsx", region: "route" });
+    // `page`, not `route`: the route's page file is the truth for the route, and this element may
+    // well sit in the layout. The caller never keeps such an answer (client.ts).
+    expect(routeRegion(null)).toEqual({ file: "src/app/(site)/page.tsx", region: "page" });
   });
 
   it("leaves the path as Next writes it when the page never says which folder it is in", () => {
     payloadScript('52:["$","$L2a","c-page",{"type":"page","pagePath":"page.tsx"}]\n');
-    expect(routeRegion(null)).toEqual({ file: "page.tsx", region: "route" });
+    expect(routeRegion(null)).toEqual({ file: "page.tsx", region: "page" });
   });
 
   it("never reads a package's own path as the app's folder", () => {
@@ -59,7 +61,7 @@ describe("the route segment an element sits in", () => {
       '9:"[project]/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js [app-client] (ecmascript)"\n' +
         '52:["$","$L2a","c-page",{"type":"page","pagePath":"(site)/page.tsx"}]\n',
     );
-    expect(routeRegion(null)).toEqual({ file: "(site)/page.tsx", region: "route" });
+    expect(routeRegion(null)).toEqual({ file: "(site)/page.tsx", region: "page" });
   });
 
   it("names nothing where Next names only its own built-in fallback", () => {
