@@ -18,6 +18,8 @@ const readEscapes = (path: string): string =>
     try {
       return decodeURIComponent(run);
     } catch {
+      // The only way `decodeURIComponent` throws is a run that is no character's escape (`%FF`, a
+      // half of a surrogate pair): those bytes are the file name's own characters, so they stay.
       return run;
     }
   });

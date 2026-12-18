@@ -43,7 +43,8 @@ then after hydration had landed.
 
 The elements that still have no fiber after hydration are not React's: Mapbox's own canvas and
 controls, `nextjs-portal`, `next-route-announcer`. Pointer already answers for them by walking up to
-the nearest ancestor that has one (`EventMap.tsx:202`), which is the right file.
+the nearest ancestor that has one (`fiberNear`, `src/source/frameworks.ts`), which names the file
+that rendered the widget — the right file to open.
 
 The tower's 2026-12-18 measurement — 650 elements, 0 fibers, only `__reactContainer$` — matches the
 `load`-time column exactly, including the lone container marker. It measured the window.

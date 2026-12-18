@@ -2,7 +2,8 @@
 // S130: Pointer is injected into whatever document the person is on, and a .svg opened from the
 // computer is an XML document — no <body>, and `document.createElement` there gives a namespace-less
 // Element with no `style`, no `attachShadow` and a <style> whose CSS never loads (measured in
-// Chromium 161, docs/server-markup-measurement.md's sibling finding). Everything the content script
+// Chromium 161.0.8219.4; the facts are written down in src/shared/html.ts's own header).
+// Everything the content script
 // builds goes through html(), which names the HTML namespace, and nothing asks for `document.body`
 // without a fallback. These cases hold the two facts the browser proved.
 //
