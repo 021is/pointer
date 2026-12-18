@@ -1,0 +1,112 @@
+// @vitest-environment happy-dom
+// The region rung: what Next's dev build says about the route an element sits in. Both shapes were
+// measured in a real Chromium on Next 16.4.5 (docs/server-markup-measurement.md) — the fibers of
+// Next's own SegmentViewNode, and the inline `self.__next_f.push(…)` scripts that carry the same
+// rows and stay in the DOM. The fixtures are hand-made in those real shapes.
+import { afterEach, describe, expect, it } from "vitest";
+import { codePart, findLine } from "../src/bundle/find";
+import type { ComponentInfo, ElementInfo } from "../src/bundle/types";
+import { nextPage, routeRegion } from "../src/source/server";
+
+/** Next's segment wrapper, as it sits in the hydrated tree: a component named SegmentViewNode whose
+ *  props name the segment's file. */
+function SegmentViewNode() {}
+const segment = (kind: string, pagePath: string, parent: object | null) => ({
+  type: SegmentViewNode,
+  memoizedProps: { type: kind, pagePath },
+  return: parent,
+});
+const host = (parent: object) => ({ type: "div", return: parent });
+
+/** One inline payload script, written as Next writes it: the rows escaped inside a JS string. */
+function payloadScript(rows: string): void {
+  const script = document.createElement("script");
+  script.textContent = `self.__next_f.push([1,"${rows.replace(/"/g, '\\"')}"])`;
+  document.body.append(script);
+}
+
+const DEV_ROWS =
+  '9:"[project]/src/app/error.tsx [app-client] (ecmascript)"\n' +
+  '50:["$","$L2a","layout",{"type":"layout","pagePath":"(site)/layout.tsx","children":"$L51"}]\n' +
+  '52:["$","$L2a","c-page",{"type":"page","pagePath":"(site)/page.tsx","children":"$La5"}]\n';
+
+afterEach(() => {
+  document.body.replaceChildren();
+});
+
+describe("the route segment an element sits in", () => {
+  it("is the nearest segment above its fiber, as Next's own node names it", () => {
+    payloadScript(DEV_ROWS);
+    const layout = segment("layout", "(site)/layout.tsx", null);
+    const page = segment("page", "(site)/page.tsx", layout);
+    expect(routeRegion(host(page))).toEqual({ file: "src/app/(site)/page.tsx", region: "route" });
+    // A header outside the page segment sits in the layout: a different region, its own file.
+    expect(routeRegion(host(layout))).toEqual({ file: "src/app/(site)/layout.tsx", region: "route" });
+  });
+
+  it("falls back to the route's own page file while nothing has hydrated yet", () => {
+    payloadScript(DEV_ROWS);
+    expect(routeRegion(null)).toEqual({ file: "src/app/(site)/page.tsx", region: "route" });
+  });
+
+  it("leaves the path as Next writes it when the page never says which folder it is in", () => {
+    payloadScript('52:["$","$L2a","c-page",{"type":"page","pagePath":"page.tsx"}]\n');
+    expect(routeRegion(null)).toEqual({ file: "page.tsx", region: "route" });
+  });
+
+  it("never reads a package's own path as the app's folder", () => {
+    payloadScript(
+      '9:"[project]/node_modules/next/dist/next-devtools/userspace/app/segment-explorer-node.js [app-client] (ecmascript)"\n' +
+        '52:["$","$L2a","c-page",{"type":"page","pagePath":"(site)/page.tsx"}]\n',
+    );
+    expect(routeRegion(null)).toEqual({ file: "(site)/page.tsx", region: "route" });
+  });
+
+  it("names nothing where Next names only its own built-in fallback", () => {
+    payloadScript('5:["$","$L2a","g",{"type":"page","pagePath":"__next_builtin__global-error.js"}]\n');
+    expect(routeRegion(null)).toBeNull();
+  });
+
+  it("names nothing on a page that holds no payload at all", () => {
+    expect(routeRegion(null)).toBeNull();
+  });
+});
+
+describe("which build the page came from", () => {
+  it("a dev build names its route segments", () => {
+    payloadScript(DEV_ROWS);
+    expect(nextPage()).toBe("dev");
+  });
+
+  it("a built one carries the payload with no segment files in it", () => {
+    payloadScript('6a:["$","div",null,{"className":"flex","children":"$L79"}]\n');
+    expect(nextPage()).toBe("built");
+  });
+
+  it("a page with no payload is no Next page", () => {
+    expect(nextPage()).toBe("none");
+  });
+});
+
+const el = (): ElementInfo => ({ selector: "section > h1", tag: "h1", size: { w: 420, h: 44 } });
+const region = (chain: string[]): ComponentInfo => ({
+  framework: "react",
+  chain,
+  where: { kind: "found", source: { file: "src/app/(site)/page.tsx", region: "route" } },
+});
+
+describe("how a region reads in the paste", () => {
+  it("names the file, says why there is no line, and carries no line number anywhere", () => {
+    expect(codePart(region([]))).toBe("route file src/app/(site)/page.tsx (no line: rendered on the server)");
+    const line = findLine(region([]), el(), true);
+    expect(line).toContain("route file src/app/(site)/page.tsx (no line: rendered on the server)");
+    // Nothing in it can be read as "this element is written at this line".
+    expect(line).not.toMatch(/page\.tsx:\d/);
+  });
+
+  it("keeps the component's name beside the region when the page knows one", () => {
+    expect(codePart(region(["EventsPage"]))).toBe(
+      "component EventsPage · route file src/app/(site)/page.tsx (no line: rendered on the server)",
+    );
+  });
+});
