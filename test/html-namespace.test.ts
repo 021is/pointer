@@ -5,6 +5,11 @@
 // Chromium 161, docs/server-markup-measurement.md's sibling finding). Everything the content script
 // builds goes through html(), which names the HTML namespace, and nothing asks for `document.body`
 // without a fallback. These cases hold the two facts the browser proved.
+//
+// What they cannot hold: happy-dom knows only HTML documents, so the namespace cases below pass
+// whether html() is right or wrong. The bar on a real XML document is checked where it can be —
+// `scripts/svg-document-check.mjs`, in Chromium, run by CI (.github/workflows/check.yml). Against
+// the build from before that fix it fails, naming the cause.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

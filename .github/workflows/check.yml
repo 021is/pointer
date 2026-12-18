@@ -94,6 +94,12 @@ jobs:
       - name: Bar above a modal dialog in Chromium
         if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
         run: node scripts/top-layer-check.mjs node_modules/playwright-core/index.mjs
+      # Pointer on a standalone `.svg`, which is an XML document (scripts/svg-document-check.mjs):
+      # happy-dom knows only HTML documents, so the namespace cases of test/html-namespace.test.ts
+      # pass there whether src/shared/html.ts is right or not. This is the test of its real output.
+      - name: Pointer on an SVG document in Chromium
+        if: ${{ !cancelled() && steps.chromium.outcome == 'success' }}
+        run: node scripts/svg-document-check.mjs node_modules/playwright-core/index.mjs
       - name: Upload the narrow bar's screenshots
         if: ${{ !cancelled() && (steps.narrow.outcome == 'success' || steps.narrow.outcome == 'failure') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
