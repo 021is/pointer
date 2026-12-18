@@ -36,3 +36,9 @@ describe("the marks a picture-only copy names", () => {
     expect(named([2, 3])).toBe("[2] [3]");
   });
 });
+
+describe("Picture + text", () => {
+  it("names nothing: the words already travel beside the picture as text", () => {
+    expect(lostLine(bundle([1, 2]), "picture")).toBeNull();
+  });
+});

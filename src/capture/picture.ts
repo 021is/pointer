@@ -84,8 +84,12 @@ export async function picture(cuts: readonly Cut[], strip: string | null): Promi
   const lines = wrap(packed.width);
   canvas.width = packed.width;
   canvas.height = packed.height;
-  ctx.fillStyle = STRIP.paper;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  // The paper is the strip's own band; everywhere else stays transparent (a gap between cuts, or
+  // the crop's own edge with no strip at all), never painted over.
+  if (lines.length) {
+    ctx.fillStyle = STRIP.paper;
+    ctx.fillRect(0, packed.bottom, canvas.width, canvas.height - packed.bottom);
+  }
 
   ctx.imageSmoothingQuality = "high";
   // packRegions places one region per cut, in their order.

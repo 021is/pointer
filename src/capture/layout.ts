@@ -137,7 +137,8 @@ export function packRegions(regions: readonly Region[], linesFor: ((width: numbe
     let best: { packing: Packing; cost: number } | null = null;
     let smallest: Packing | null = null;
     for (const a of arrangements(boxes)) {
-      const width = linesFor ? Math.max(a.w, STRIP.minWidth) : a.w;
+      const hasStrip = linesFor ? linesAt(a.w) > 0 : false;
+      const width = hasStrip ? Math.max(a.w, STRIP.minWidth) : a.w;
       const height = a.h + stripHeight(linesAt(width));
       const placed = boxes.map((b, i) => {
         const spot = a.spots[i] ?? { x: 0, y: 0 };
