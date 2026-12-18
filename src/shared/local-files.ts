@@ -9,8 +9,9 @@
 /** Said in the badge's tooltip, and on the first-run page's local-files part. */
 export const FILE_ACCESS_LINE =
   "Chrome keeps every extension off files from your computer until you turn on Allow access to file URLs in Pointer details.";
-/** The action beside that line. The person still flips the switch themself, as Chrome requires. */
-export const FILE_ACCESS_ACTION = "Open Pointer details";
+// The button beside that line — *Open Pointer details* — is written once, in `welcome.html`, which
+// is the only place it is shown; the person still flips the switch themself, as Chrome requires. A
+// constant here as well would be the same words twice, and the test holds the button's own wording.
 /** A page Chrome blocks outright (a chrome:// page, the Web Store, the PDF viewer): no switch helps
  *  here, so none is offered. The raw Chrome error stays in the console, never in these words. */
 export const BLOCKED_LINE = "Chrome blocks every extension on this page, so Pointer cannot run here.";
