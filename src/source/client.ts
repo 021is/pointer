@@ -1,7 +1,7 @@
 // The extension's side of the probe: asks the page's world about one element and waits for the
 // answer, at most a few seconds. Answers are cached per element.
 
-import { type ComponentInfo, unknown } from "../bundle/types";
+import { type ComponentInfo, fromThePayload, unknown } from "../bundle/types";
 import { ANSWER, ASK, type Answer, PROBE_ATTR, readMessage } from "./protocol";
 
 const TIMEOUT_MS = 4000;
@@ -31,13 +31,19 @@ function ask(el: Element): Promise<ComponentInfo> {
 }
 
 /**
- * An answer worth keeping is one that named a file. Silence, a reason, a timeout: those are the page
- * as it was at that moment, not the truth about the element — a page asked while React was still
- * hydrating said nothing for every element, and keeping that answer is what left one row naming its
- * file beside markup naming nothing (S129, the owner's screen of 2026-12-18). Asked again, it
- * answers; one ask costs a millisecond on a page whose maps are already read.
+ * An answer worth keeping is one that named a file of this element's own. Silence, a reason, a
+ * timeout: those are the page as it was at that moment, not the truth about the element — a page
+ * asked while React was still hydrating said nothing for every element, and keeping that answer is
+ * what left one row naming its file beside markup naming nothing (S129, the owner's screen of
+ * 2026-12-18). Asked again, it answers; one ask costs a millisecond on a page whose maps are
+ * already read.
+ *
+ * The route's page file read from the payload is not kept either, and that one matters more: it
+ * names a file, so it looks settled, but an element of the layout asked inside the hydration window
+ * would wear the page's file for the life of the page. A wrong answer kept is worse than a silent
+ * one. Asked again once it has hydrated, it gets its own segment.
  */
-const worthKeeping = (info: ComponentInfo) => info.where.kind === "found";
+const worthKeeping = (info: ComponentInfo) => info.where.kind === "found" && !fromThePayload(info.where);
 
 export function componentOf(el: Element): Promise<ComponentInfo> {
   const asked = cache.get(el);

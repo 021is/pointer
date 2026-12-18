@@ -4,8 +4,13 @@
  * Where the code is, when the page's dev build tells us: a spot in a file, or — for markup the
  * server rendered, which leaves no line of its own — the file of the whole route segment it sits
  * in. A region has no `line` field at all, so no caller can print a line it does not have.
+ *
+ * The two regions differ in what was proved, not in how they read: `route` was walked from this
+ * element's own fiber, so it is this element's segment; `page` is the route's own page file, read
+ * from the payload the page holds while nothing has hydrated yet — the truth about the route, and
+ * only a fair guess about an element, which may sit in the layout instead.
  */
-export type Source = { file: string; line?: number; column?: number } | { file: string; region: "route" };
+export type Source = { file: string; line?: number; column?: number } | { file: string; region: "route" | "page" };
 
 export type Framework = "react" | "vue" | "svelte" | "angular" | "none";
 
@@ -25,6 +30,13 @@ export type ComponentInfo = {
   chain: string[];
   where: Where;
 };
+
+/**
+ * Whether this answer is the route's page file read from the payload rather than the element's own
+ * segment: a fair answer to give now and a wrong one to keep, because the element's own segment
+ * appears the moment it hydrates. The one place that decides what is cached reads this (client.ts).
+ */
+export const fromThePayload = (where: Where): boolean => where.kind === "found" && "region" in where.source && where.source.region === "page";
 
 export const unknown = (why: string): ComponentInfo => ({
   framework: "none",

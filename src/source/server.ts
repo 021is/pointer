@@ -79,16 +79,22 @@ function fromPayload(text: string): string | null {
  * segment above its fiber, or — with nothing hydrated yet — the route's own page file from the
  * payload the page still holds. Null wherever Next does not say, which keeps the caller from
  * naming a file the page never named.
+ *
+ * The answer says which of the two it is. Walked from the element's own fiber it is `route`: this
+ * element's segment. Read from the payload it is `page`: the route's page file, true of the route
+ * and not proved of this element, which may sit in the layout — so the caller gives it now and
+ * never keeps it (types.ts `fromThePayload`, client.ts).
  */
 export function routeRegion(fiber: unknown): Source | null {
   // Read fresh, never remembered: a remembered payload would outlive the route it describes, and
   // this is asked about one element at a time, only where the fiber had no file of its own.
   const text = payloadText();
-  const path = fromFiber(fiber) ?? (text ? fromPayload(text) : null);
+  const own = fromFiber(fiber);
+  const path = own ?? (text ? fromPayload(text) : null);
   // Next names a built-in fallback (`__next_builtin__global-error.js`) where the app wrote none:
   // there is no file of the owner's behind it.
   if (!path || path.includes("__next_builtin__")) return null;
-  return { file: `${appDir(text)}${path}`, region: "route" };
+  return { file: `${appDir(text)}${path}`, region: own ? "route" : "page" };
 }
 
 /** Which Next build the page came from, as the payload in the page shows it: a dev build names its
