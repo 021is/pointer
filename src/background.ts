@@ -11,6 +11,7 @@ import {
   isPreviewAsk,
   isPreviewRequest,
 } from "./shared/messages";
+import { BLOCKED_LINE, FILE_ACCESS_LINE, LOCAL_FILES_PART, refusalOf } from "./shared/local-files";
 import { CAPTURE_GAP, pacer } from "./shared/pace";
 import { shortcutOf, titleFor } from "./shared/shortcut";
 import { listenIcons } from "./icons/worker";
@@ -70,10 +71,18 @@ async function toggle(tab: chrome.tabs.Tab): Promise<void> {
     await chrome.action.setBadgeText({ tabId, text: "" });
     await setTitle(tabId);
   } catch (err) {
-    // chrome:// pages, the Web Store and the PDF viewer refuse every extension's scripts.
+    // Two different refusals, and only one of them the person can undo: a file from their own
+    // computer, which waits on a switch in Pointer's Details, and a page Chrome blocks outright
+    // (chrome:// pages, the Web Store, the PDF viewer). The raw Chrome error is for the console;
+    // what the person reads says what to do, or that there is nothing to do.
+    const refusal = refusalOf(tab.url, err, await chrome.extension.isAllowedFileSchemeAccess());
+    console.error("Pointer: Chrome refused this page:", err);
     await chrome.action.setBadgeBackgroundColor({ tabId, color: "#ff3366" });
     await chrome.action.setBadgeText({ tabId, text: "!" });
-    await chrome.action.setTitle({ tabId, title: `Pointer can't run on this page: ${String(err)}` });
+    await chrome.action.setTitle({ tabId, title: refusal === "local-file" ? FILE_ACCESS_LINE : BLOCKED_LINE });
+    // With no bar in the page there is nowhere to say it, so the first-run page says it, opened at
+    // its local-files part, where the switch has its one action (the tower, 2026-12-18).
+    if (refusal === "local-file") await openWelcome(`#${LOCAL_FILES_PART}`);
   }
 }
 

@@ -33,6 +33,8 @@
       and VS Code.</li>
   </ol>
   <p class="note">No icon in the toolbar? Click the puzzle piece next to the address bar and pin Pointer.</p>
+  <p class="note" id="local-files-note">Opening a file from your computer? Turn on <strong>Allow access to file
+    URLs</strong> in Pointer details first: Chrome keeps every extension off local files until you do.</p>
 
   <section id="shortcut" class="notice" hidden>
     <p><strong>Pointer has no keyboard shortcut.</strong> Chrome gives an extension its key only when
@@ -41,6 +43,13 @@
       Mac <kbd>⌃⇧P</kbd>).</p>
     <div class="actions"><button id="set-shortcut" class="btn" type="button">Set a shortcut</button></div>
     <p id="set-shortcut-error" class="note" role="status"></p>
+  </section>
+
+  <section id="local-files" class="notice">
+    <p><strong>A file from your computer?</strong> Chrome keeps every extension off files from your computer
+      until you turn on <strong>Allow access to file URLs</strong> in Pointer details.</p>
+    <div class="actions"><button id="open-details" class="btn" type="button">Open Pointer details</button></div>
+    <p id="open-details-error" class="note" role="status"></p>
   </section>
 
   <p class="eyebrow">Is it working?</p>
