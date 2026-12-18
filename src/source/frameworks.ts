@@ -5,6 +5,8 @@
 import type { ComponentInfo, Source, Where } from "../bundle/types";
 import { appFrames, cleanSourcePath, isDependency, parseStack } from "./stack";
 import { type Found, resolveFrame } from "./resolve";
+import { localFileSource } from "./local";
+import { nextPage, routeRegion } from "./server";
 
 type Loose = Record<string, unknown>;
 const obj = (v: unknown): Loose | null => (v !== null && typeof v === "object" ? (v as Loose) : null);
@@ -45,7 +47,14 @@ function reactFiber(el: Element): Loose | null {
 /** Files that cannot hold JSX. */
 const NO_JSX = /\.[cm]?ts$/;
 
-const NO_DEV_INFO: Found ={ kind: "note", note: "no dev info on the element (production build?)" };
+// The two sentences the owner reads when there is no file to name. They are the tower's words
+// (S129, 2026-12-18), placed verbatim: a plane never writes or shortens what ships in his face.
+const SERVER_RENDERED =
+  "This part was rendered on the server, so there is no line to point at. Pick something interactive on the same screen and Pointer names its file and line.";
+const BUILT_WITHOUT_DEV_INFO =
+  "This build carries no development information, so there is no file to name. Open the same page on your development server and Pointer names it.";
+
+const NO_DEV_INFO: Found = { kind: "note", note: BUILT_WITHOUT_DEV_INFO };
 
 /** Where one fiber's JSX was written: React ≤18's _debugSource, or React 19's _debugStack. */
 async function fiberSource(fiber: Loose): Promise<Found> {
@@ -126,19 +135,77 @@ function parentChain(fiber: Loose): string[] {
   return chain;
 }
 
-async function react(el: Element): Promise<ComponentInfo | null> {
+/** The element's own fiber, or the nearest one above it: a node another library drew (a map's
+ *  canvas, a portal) carries none, and its parent's is the file to name. */
+function fiberNear(el: Element): Loose | null {
   let fiber = reactFiber(el);
   for (let up = el.parentElement, i = 0; !fiber && up && i < UP_LEVELS; up = up.parentElement, i++) {
     fiber = reactFiber(up);
   }
-  if (!fiber) return null;
+  return fiber;
+}
+
+// Server-rendered markup is on the page before React hydrates it, and carries no fiber until then:
+// measured 263–995 ms after the DOM is ready on Next 16, cold routes and warm alike
+// (docs/server-markup-measurement.md). Waiting that out costs a person nothing he can feel and
+// turns "nothing to say" into the file and the line; the whole wait stays well inside the four
+// seconds the extension's side waits for an answer (client.ts).
+const HYDRATION_WAIT_MS = 1500;
+const HYDRATION_STEP_MS = 50;
+
+function waitForFiber(el: Element): Promise<Loose | null> {
+  return new Promise((done) => {
+    let waited = 0;
+    const look = () => {
+      const fiber = fiberNear(el);
+      if (fiber) return done(fiber);
+      waited += HYDRATION_STEP_MS;
+      if (waited >= HYDRATION_WAIT_MS) return done(null);
+      setTimeout(look, HYDRATION_STEP_MS);
+    };
+    setTimeout(look, HYDRATION_STEP_MS);
+  });
+}
+
+/** What waiting out the hydration window gave: the fiber it was waiting for, or the answer to give
+ *  when it never came. `null` means this is no React page at all. */
+type Waited = { got: "fiber"; fiber: Loose } | { got: "answer"; info: ComponentInfo } | null;
+
+/**
+ * A node with no fiber anywhere above it, on a page that says it is React: it has not been hydrated
+ * yet. Waits for the fiber, then names the route segment it sits in, and says why when there is not
+ * even that. Null on any other page, so a page with no framework stays silent as it does today.
+ */
+async function beforeHydration(el: Element): Promise<Waited> {
+  const page = nextPage();
+  if (page === "none") return null;
+  const fiber = await waitForFiber(el);
+  if (fiber) return { got: "fiber", fiber };
+  const region = page === "dev" ? routeRegion(null) : null;
+  const where: Where = region
+    ? { kind: "found", source: region }
+    : { kind: "unknown", why: page === "dev" ? SERVER_RENDERED : BUILT_WITHOUT_DEV_INFO };
+  return { got: "answer", info: { framework: "react", chain: [], where } };
+}
+
+async function react(el: Element): Promise<ComponentInfo | null> {
+  let fiber = fiberNear(el);
+  if (!fiber) {
+    const waited = await beforeHydration(el);
+    if (waited === null) return null;
+    if (waited.got === "answer") return waited.info;
+    fiber = waited.fiber;
+  }
   const owners = ownerChain(fiber);
   const chain = owners.length ? owners : parentChain(fiber);
   const found = await reactSource(fiber);
-  const where: Where =
-    found.kind === "source"
-      ? { kind: "found", source: found.source, usedAt: await usedAt(fiber, found.source.file) }
-      : { kind: "unknown", why: found.note };
+  if (found.kind === "source") {
+    return { framework: "react", chain, where: { kind: "found", source: found.source, usedAt: await usedAt(fiber, found.source.file) } };
+  }
+  // No line of this element's own: the route segment it sits in is still a file an agent can open,
+  // and it is the truth at region level. Only when there is not even that is there a reason to say.
+  const region = routeRegion(fiber);
+  const where: Where = region ? { kind: "found", source: region } : { kind: "unknown", why: found.note };
   return { framework: "react", chain, where };
 }
 
@@ -190,10 +257,11 @@ function angular(el: Element): ComponentInfo | null {
 }
 
 export async function describeComponent(el: Element): Promise<ComponentInfo> {
-  return (
-    (await react(el)) ??
-    vue(el) ??
-    svelte(el) ??
-    angular(el) ?? { framework: "none", chain: [], where: { kind: "silent" } }
-  );
+  const info = (await react(el)) ?? vue(el) ?? svelte(el) ?? angular(el);
+  // A page opened from the computer is its own source, and that is certain where a local build's
+  // framework data is not. It never overrides a file the build itself named (S130).
+  const local = localFileSource(location.href);
+  if (info) return !local || info.where.kind === "found" ? info : { ...info, where: { kind: "found", source: local } };
+  if (local) return { framework: "none", chain: [], where: { kind: "found", source: local } };
+  return { framework: "none", chain: [], where: { kind: "silent" } };
 }

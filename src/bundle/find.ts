@@ -22,11 +22,20 @@ export const isPrimitive = (name: string | undefined, file?: string) => (!!name 
 const WORDS_MAX = 60;
 
 export function formatSource(s: Source): string {
+  // A region is a whole route segment's file: there is no line of the element in it to print.
+  if ("region" in s) return s.file;
   if (s.line === undefined) return s.file;
   return s.column === undefined ? `${s.file}:${s.line}` : `${s.file}:${s.line}:${s.column}`;
 }
 
 export const fileOnly = (s: Source): string => formatSource({ ...s, file: s.file.split("/").pop() ?? s.file });
+
+/**
+ * The owner's words for a region-level answer, the tower's and placed verbatim (S129, 2026-12-18):
+ * the file first, because that is what an agent opens, and the why in the same breath, so nobody
+ * reads it as a line number that went missing.
+ */
+const routeFilePart = (file: string) => `route file ${file} (no line: rendered on the server)`;
 
 const quoted = (s: string) => {
   const flat = s.replace(/\s+/g, " ").trim();
@@ -43,6 +52,13 @@ export function codePart(c: ComponentInfo): string | null {
   const w = c.where;
   const app = owners.find((n) => !isPrimitive(n));
   if (w.kind !== "found") return app || (own && !isPrimitive(own)) ? `component ${own && !isPrimitive(own) ? own : app}` : null;
+  if ("region" in w.source) {
+    const who = own && !isPrimitive(own) ? `component ${own} · ` : "";
+    return `${who}${routeFilePart(w.source.file)}`;
+  }
+  // A page opened from the computer: the file is the page itself, with no component to name beside
+  // it (S130).
+  if (!own && c.framework === "none") return formatSource(w.source);
   const name = own ?? "its component";
   if (!isPrimitive(own, w.source.file)) {
     const used = w.usedAt && !isPrimitive(undefined, w.usedAt.file) ? `, used in ${fileOnly(w.usedAt)}` : "";
