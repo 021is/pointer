@@ -3,6 +3,7 @@
 
 import { closesOnEscape } from "../shared/escape";
 import type { Point } from "../shared/geometry";
+import { html } from "../shared/html";
 import { isTouch } from "../shared/platform";
 import { visibleView } from "../shared/view";
 
@@ -14,13 +15,13 @@ let cancelOpen: (() => void) | null = null;
 export function openBubble(root: ShadowRoot, options: BubbleOptions): Promise<string | null> {
   cancelOpen?.();
   root.querySelector(".bubble")?.remove();
-  const box = document.createElement("div");
+  const box = html("div");
   box.className = "bubble";
-  const input = document.createElement("textarea");
+  const input = html("textarea");
   input.placeholder = options.placeholder;
   input.value = options.value ?? "";
   input.rows = 2;
-  const hint = document.createElement("div");
+  const hint = html("div");
   hint.className = "hint";
   // A finger has no Esc: what a tap does (leaving the box keeps what is typed, as blur does below).
   hint.textContent = isTouch() ? "Enter, or a tap outside, keeps what you typed" : options.hint;

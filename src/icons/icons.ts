@@ -10,6 +10,7 @@ import type { Pin } from "../marks/types";
 import { liveLayout } from "../pick/describe";
 import { elementAt } from "../pick/walk";
 import type { Point } from "../shared/geometry";
+import { pageRoot } from "../shared/html";
 import { isTouch } from "../shared/platform";
 import type { State } from "../ui/state";
 import { createIconPicker } from "./picker";
@@ -49,7 +50,7 @@ export function dragged(start: { at: Point; size: number }, from: Point, to: Poi
 export function createIcons(h: IconsHost) {
   /** The element under an icon's middle, else the page: what the icon is "on". */
   const under = (at: Point, size: number) =>
-    elementAt(at.x + size / 2 - scrollX, at.y + size / 2 - scrollY, h.host) ?? document.body;
+    elementAt(at.x + size / 2 - scrollX, at.y + size / 2 - scrollY, h.host) ?? pageRoot();
 
   /** An icon let go: it stays where it is seen, now on the element under its middle. */
   function onto(icon: IconMark) {

@@ -2,6 +2,7 @@
 // placeholder boxes. Everything is undone by reset(), back to the element's own attributes.
 
 import { type ElementEdits, type Inserted, changeLines, noEdits, withProp, withoutProp } from "./edits";
+import { html } from "../shared/html";
 import { PLACEHOLDER_ATTR } from "../shared/placeholder";
 import { knownClasses } from "./rules";
 
@@ -79,7 +80,7 @@ export function edit(el: Element): Edited {
     on(prop) {
       self.edits = withoutProp(self.edits, prop);
       style.removeProperty(prop);
-      const tmp = document.createElement("div");
+      const tmp = html("div");
       if (originalStyle) tmp.setAttribute("style", originalStyle);
       const own = tmp.style.getPropertyValue(prop);
       if (own) style.setProperty(prop, own, tmp.style.getPropertyPriority(prop));
@@ -100,7 +101,7 @@ export function edit(el: Element): Edited {
         : { ...self.edits, addedClasses: [...self.edits.addedClasses, { name, built: knownClasses().has(name) }] };
     },
     insert(position) {
-      const node = document.createElement("div");
+      const node = html("div");
       node.setAttribute("style", PLACEHOLDER);
       node.setAttribute(PLACEHOLDER_ATTR, position);
       node.contentEditable = "true";

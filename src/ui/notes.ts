@@ -5,6 +5,7 @@ import { cornerOf } from "../marks/follow";
 import type { Mark, Pin, PointKind } from "../marks/types";
 import { liveLayout } from "../pick/describe";
 import type { Point } from "../shared/geometry";
+import { pageRoot } from "../shared/html";
 import { openBubble } from "./bubble";
 import type { Extension } from "./extension";
 import { type Framed, type State, pinsOf } from "./state";
@@ -14,7 +15,7 @@ type TextMark = Extract<Mark, { kind: "text" }>;
 /** The element a comment or an idea belongs to: the one under it; an idea with nothing under it
  *  is about the page itself. */
 export const pinTarget = (kind: "comment" | "idea", under: Element | null): Element | null =>
-  under ?? (kind === "idea" ? document.body : null);
+  under ?? (kind === "idea" ? pageRoot() : null);
 
 export type NotesHost = { root: ShadowRoot; state: State; update: (change: () => void) => void; hooks: () => Extension };
 

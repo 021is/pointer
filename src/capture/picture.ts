@@ -5,6 +5,7 @@
 
 import { FRAME_TAB, renderSvg } from "../marks/svg";
 import { type Rect, type Size, toImagePixels } from "../shared/geometry";
+import { html } from "../shared/html";
 import type { CaptureReply, CaptureRequest } from "../shared/messages";
 import { type Placed, packRegions } from "./layout";
 import type { Cut } from "./shots";
@@ -70,7 +71,7 @@ async function drawCut(ctx: CanvasRenderingContext2D, cut: Cut, { size, left, to
  * `strip` (the bundle's text), when given, printed under it all.
  */
 export async function picture(cuts: readonly Cut[], strip: string | null): Promise<{ blob: Blob; size: Size }> {
-  const canvas = document.createElement("canvas");
+  const canvas = html("canvas");
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("no 2D canvas in this tab");
 

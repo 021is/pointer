@@ -3,6 +3,7 @@
 // fits (fit.ts) with the sheet holding the rest (sheet.ts). Buttons are moved, never copied, so
 // each has one state and a keyboard walks them in the order seen.
 
+import { html } from "../shared/html";
 import type { Sizes } from "./fit";
 import { type Part, SPLITS, type Sheet } from "./sheet";
 
@@ -22,7 +23,7 @@ export type Layout = {
  *  A ▾ sits inside its button's group; the colours and Picture | Text join only a column (fit.ts). */
 const ROW: readonly Part[] = ["page", "move", "pick", "comment", "idea", "crop", "draw", "icon", "colors", "image", "styles", "undo", "redo", "clear", "output", "copy"];
 
-const span = () => Object.assign(document.createElement("span"), { className: "group" });
+const span = () => Object.assign(html("span"), { className: "group" });
 
 /** A ▾ back beside its button, before the menu it opens. */
 function home(group: HTMLElement, caret: HTMLElement) {

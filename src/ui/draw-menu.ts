@@ -5,6 +5,7 @@
 // arrows move, Enter takes, Esc closes; Pointer's own keys leave it alone (data-own-keys).
 
 import { closesOnEscape } from "../shared/escape";
+import { html } from "../shared/html";
 import { closeOnOutside } from "../shared/outside";
 import { buttonName } from "./compact";
 import { type IconName, icon } from "./icons";
@@ -41,14 +42,14 @@ export function createDrawMenu(parts: DrawMenuParts): DrawMenu {
   let shown = first;
   let current: Tool | null = null;
 
-  const wrap = Object.assign(document.createElement("span"), { className: "drawgroup" });
+  const wrap = Object.assign(html("span"), { className: "drawgroup" });
   const main = parts.button(first, () => (current === shown.tool ? toggle() : parts.choose(shown.tool)));
   main.classList.add("draw");
   const caret = parts.caret(() => toggle());
   caret.classList.add("caret");
   caret.setAttribute("aria-haspopup", "menu");
 
-  const menu = Object.assign(document.createElement("div"), { className: "menu drawmenu", hidden: true });
+  const menu = Object.assign(html("div"), { className: "menu drawmenu", hidden: true });
   menu.setAttribute("role", "menu");
   menu.setAttribute("data-own-keys", "");
   wrap.append(main, caret, menu);
@@ -60,11 +61,11 @@ export function createDrawMenu(parts: DrawMenuParts): DrawMenu {
       ...parts.entries
         .filter((e) => e !== shown)
         .map((e) => {
-          const b = Object.assign(document.createElement("button"), { type: "button", className: "item" });
+          const b = Object.assign(html("button"), { type: "button", className: "item" });
           b.setAttribute("role", "menuitem");
           b.dataset.tool = e.tool;
-          b.append(icon(e.icon), Object.assign(document.createElement("span"), { className: "name", textContent: buttonName(e.title) }));
-          b.append(Object.assign(document.createElement("kbd"), { textContent: e.key }));
+          b.append(icon(e.icon), Object.assign(html("span"), { className: "name", textContent: buttonName(e.title) }));
+          b.append(Object.assign(html("kbd"), { textContent: e.key }));
           parts.tip(b, e.title, e.key);
           b.addEventListener("click", (ev) => {
             ev.stopPropagation();

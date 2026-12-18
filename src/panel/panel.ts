@@ -2,6 +2,7 @@
 // their diff to Copy, and undoes them when their pick is undone or cleared.
 
 import type { Pin } from "../marks/types";
+import { html } from "../shared/html";
 import { componentOf } from "../source/client";
 import type { Extension, ExtensionHost } from "../ui/extension";
 import { PANEL_CSS } from "./css";
@@ -9,9 +10,9 @@ import { type Edited, edit } from "./element";
 import { renderPanel } from "./view";
 
 export function createPanel(root: ShadowRoot, host: ExtensionHost): Extension {
-  const style = document.createElement("style");
+  const style = html("style");
   style.textContent = PANEL_CSS;
-  const panel = document.createElement("div");
+  const panel = html("div");
   panel.className = "panel";
   panel.setAttribute("role", "dialog");
   panel.hidden = true;

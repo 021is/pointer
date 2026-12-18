@@ -9,6 +9,7 @@
 import { lucideSvg } from "../marks/svg";
 import { closesOnEscape } from "../shared/escape";
 import type { Point, Size } from "../shared/geometry";
+import { html } from "../shared/html";
 import { closeOnOutside } from "../shared/outside";
 import { loadLucide } from "./data";
 import { type LucideData, QUICK, searchIcons } from "./search";
@@ -49,19 +50,19 @@ export type IconPicker = {
 };
 
 export function createIconPicker(h: PickerHost): IconPicker {
-  const el = Object.assign(document.createElement("div"), { className: "iconpick", hidden: true });
-  const ring = Object.assign(document.createElement("div"), { className: "icon-spot" });
-  const panel = Object.assign(document.createElement("div"), { className: "iconpicker", tabIndex: -1 });
+  const el = Object.assign(html("div"), { className: "iconpick", hidden: true });
+  const ring = Object.assign(html("div"), { className: "icon-spot" });
+  const panel = Object.assign(html("div"), { className: "iconpicker", tabIndex: -1 });
   panel.setAttribute("role", "dialog");
   panel.setAttribute("aria-label", "Choose an icon");
   panel.setAttribute("data-own-keys", "");
   panel.addEventListener("pointerdown", (e) => e.stopPropagation());
-  const quick = Object.assign(document.createElement("div"), { className: "quick", textContent: "Loading icons…" });
-  const more = Object.assign(document.createElement("div"), { className: "more", hidden: true });
-  const input = Object.assign(document.createElement("input"), { type: "search", placeholder: "Search all icons: calendar, arrow…" });
+  const quick = Object.assign(html("div"), { className: "quick", textContent: "Loading icons…" });
+  const more = Object.assign(html("div"), { className: "more", hidden: true });
+  const input = Object.assign(html("input"), { type: "search", placeholder: "Search all icons: calendar, arrow…" });
   input.setAttribute("aria-label", "Search all icons");
-  const grid = Object.assign(document.createElement("div"), { className: "grid" });
-  const foot = Object.assign(document.createElement("p"), { className: "foot" });
+  const grid = Object.assign(html("div"), { className: "grid" });
+  const foot = Object.assign(html("p"), { className: "foot" });
   more.append(input, grid, foot);
   panel.append(quick, more);
   el.append(ring, panel);
@@ -69,7 +70,7 @@ export function createIconPicker(h: PickerHost): IconPicker {
   let data: LucideData | null = null;
 
   function choice(name: string, svg: string, pick: Pick): HTMLButtonElement {
-    const b = Object.assign(document.createElement("button"), { type: "button", className: "icon-result", title: name });
+    const b = Object.assign(html("button"), { type: "button", className: "icon-result", title: name });
     b.setAttribute("aria-label", name);
     b.innerHTML = SVG(svg); // Lucide's own markup, bundled with the extension: never the page's
     b.addEventListener("click", () => pick(name, svg));
@@ -78,7 +79,7 @@ export function createIconPicker(h: PickerHost): IconPicker {
 
   function fillQuick(d: LucideData, pick: Pick) {
     const known = QUICK.filter((name) => d.svg[name] !== undefined);
-    const toMore = Object.assign(document.createElement("button"), { type: "button", className: "more-button", textContent: "More…" });
+    const toMore = Object.assign(html("button"), { type: "button", className: "more-button", textContent: "More…" });
     toMore.setAttribute("aria-expanded", "false");
     toMore.addEventListener("click", () => {
       more.hidden = !more.hidden;

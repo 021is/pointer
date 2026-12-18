@@ -9,6 +9,7 @@
 // More button is hidden and the bar is as it always was, unless it is turned vertical: a column is
 // this compact bar on any screen. The layout is CSS (narrow-css.ts, place-css.ts).
 
+import { html } from "../shared/html";
 import { closeOnOutside } from "../shared/outside";
 import { icon } from "./icons";
 
@@ -44,7 +45,7 @@ export type Compact = { toggle: HTMLButtonElement; collapse: () => boolean };
 type Tip = (b: HTMLElement, text: string, key: string) => void;
 
 export function createCompact(bar: HTMLElement, sheet: HTMLElement, tip: Tip): Compact {
-  const toggle = Object.assign(document.createElement("button"), { type: "button", className: "more-toggle" });
+  const toggle = Object.assign(html("button"), { type: "button", className: "more-toggle" });
   toggle.setAttribute("aria-controls", sheet.id);
   /** More, or Close while the sheet is open: its icon, its name and its accessible name follow. */
   const show = (open: boolean) => {
